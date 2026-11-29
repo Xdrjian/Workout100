@@ -1,0 +1,18 @@
+{
+  "name": "100kg 专属训练计划",
+  "short_name": "100kg训练",
+  "description": "8周卧推100kg与全身增肌专属极简记录工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
