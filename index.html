@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>100kg 专属训练计划</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #141b24;
+      --surface-2: #1c2532;
+      --border: #263242;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #10b981;
+      --primary-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      overscroll-behavior-y: contain;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 104px;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #042f2e;
+    }
+    .btn-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #271502;
+    }
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-block { width: 100%; }
+
+    /* Home View */
+    .home-header {
+      padding: 20px 16px 12px;
+    }
+    .app-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .app-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .week-selector-card {
+      margin: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .week-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .week-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .week-badge {
+      font-size: 12px;
+      color: var(--amber);
+      background: var(--amber-bg);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .week-pills {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    .week-pill {
+      padding: 8px 0;
+      text-align: center;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .week-pill.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #1f1200;
+    }
+    .week-bench-summary {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .week-bench-summary span strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .active-banner {
+      margin: 0 16px 12px;
+      background: var(--primary-bg);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .active-banner-text strong {
+      display: block;
+      font-size: 14px;
+      color: #6ee7b7;
+    }
+    .active-banner-text span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .day-list {
+      padding: 4px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .day-card:active {
+      border-color: var(--primary);
+    }
+    .day-card.completed {
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .day-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .day-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .day-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .day-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .day-status {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .day-status.done {
+      background: var(--primary-bg);
+      color: var(--primary);
+    }
+
+    .home-footer {
+      padding: 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    /* Workout View Top Bar & Tabs */
+    .workout-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 15, 20, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 6px;
+      gap: 8px;
+    }
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ex-tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 6px 12px 10px;
+      scrollbar-width: none;
+    }
+    .ex-tabs::-webkit-scrollbar { display: none; }
+    .ex-tab {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .ex-tab.active {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: #93c5fd;
+    }
+    .ex-tab.all-done {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .ex-tab.finish-tab {
+      background: var(--primary-bg);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .ex-tab.finish-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #042f2e;
+    }
+
+    /* Warmup Collapsible Box */
+    .warmup-box {
+      margin: 12px 14px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .warmup-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+    .warmup-body {
+      padding: 0 14px 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+    .warmup-body ul {
+      margin: 8px 0 10px;
+      padding-left: 18px;
+    }
+    .warmup-body li { margin-bottom: 4px; }
+
+    /* Exercise Page Sections */
+    .ex-container {
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 1. Guidance Card */
+    .ex-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 8px;
+      line-height: 1.3;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .badge-amber {
+      background: var(--amber-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .badge-blue {
+      background: var(--blue-bg);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .badge-green {
+      background: var(--primary-bg);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .cues-text {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    /* 2. Personal Note */
+    .note-textarea {
+      width: 100%;
+      min-height: 76px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .note-textarea:focus {
+      border-color: var(--blue);
+    }
+    .note-hint {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 5px;
+    }
+
+    /* 3. Sets Table */
+    .sets-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sets-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 1fr 48px;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .set-row.done {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .set-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .set-prev {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .input-wrap label {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .num-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .num-input:focus {
+      border-color: var(--blue);
+      background: var(--surface-2);
+    }
+    .check-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .set-row.done .check-btn {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #042f2e;
+    }
+
+    /* 4. Progression Rule & Auto-Upgrade */
+    .rule-text {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .auto-upgrade-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--primary-bg);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 13px;
+    }
+    .auto-upgrade-title {
+      font-weight: 700;
+      color: #6ee7b7;
+      margin-bottom: 8px;
+    }
+    .auto-upgrade-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .auto-upgrade-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+    .upgrade-weight-input {
+      width: 78px;
+      background: var(--bg);
+      border: 1px solid var(--primary);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      color: #fff;
+    }
+    .pullup-tracker {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--blue-bg);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      font-size: 13px;
+      color: #bfdbfe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* 5. History Accordion */
+    .history-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .history-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+    }
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-size: 11.5px;
+    }
+    .history-sets {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bottom Action Bar & Rest Timer */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .bottom-dock-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timer-pill {
+      pointer-events: auto;
+      background: #16202e;
+      border: 1px solid var(--amber);
+      border-radius: 12px;
+      padding: 9px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .timer-pill.finished {
+      border-color: var(--primary);
+      background: #0d2b22;
+    }
+    .timer-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .timer-clock {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+    }
+    .timer-pill.finished .timer-clock {
+      color: var(--primary);
+    }
+    .timer-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .timer-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .next-btn-wrap {
+      pointer-events: auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .next-btn {
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      padding: 11px 18px;
+      font-size: 14px;
+    }
+
+    /* Finish Page */
+    .finish-summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .finish-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    @media (min-width: 560px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .preview-ex-list {
+      margin: 12px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .preview-ex-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .preview-ex-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell"></div>
+
+  <script>
+    // =========================================================
+    // 1. 8周 V2.0 训练计划核心数据（专属定制，完全离线）
+    // =========================================================
+    const BENCH_SCHEDULE = {
+      1: {
+        bench_flat:  { weight: 77.5, sets: 4, reps: 5, rpe: "7.5", note: "第1周：找回标准轨迹，每一下快速推起" },
+        bench_pause: { weight: 70.0, sets: 4, reps: 4, rpe: "7",   variant: "Spoto悬停卧推", note: "离胸1-2cm悬停1整秒再推起，不触胸" },
+        bench_close: { weight: 65.0, sets: 3, reps: 8, rpe: "7.5-8", note: "与肩同宽，大臂夹角30-45°" }
+      },
+      2: {
+        bench_flat:  { weight: 80.0, sets: 4, reps: 5, rpe: "8",   note: "第2周：稳稳拿下复建首周卡壳的80kg 4×5" },
+        bench_pause: { weight: 72.5, sets: 4, reps: 4, rpe: "7.5", variant: "Spoto悬停卧推", note: "离胸1-2cm悬停1整秒，消除胸口反弹" },
+        bench_close: { weight: 67.5, sets: 3, reps: 8, rpe: "8",   note: "强化大臂平行地面后的三头接管" }
+      },
+      3: {
+        bench_flat:  { weight: 82.5, sets: 4, reps: 5, rpe: "8.5", note: "第3周：5次做组能力创近期新高" },
+        bench_pause: { weight: 75.0, sets: 4, reps: 4, rpe: "8",   variant: "Spoto悬停卧推", note: "保持腿驱动张力，悬停禁止塌腰" },
+        bench_close: { weight: 70.0, sets: 4, reps: 6, rpe: "8",   note: "本周4组×6次，适应更重三头负荷" }
+      },
+      4: {
+        bench_flat:  { weight: 85.0, sets: 4, reps: 3, rpe: "7.5", note: "第4周（阶梯换挡）：加到85kg但降为3次，主动排疲劳" },
+        bench_pause: { weight: 75.0, sets: 3, reps: 4, rpe: "7.5", variant: "Spoto悬停卧推", note: "削减为3组，巩固中低段控制力" },
+        bench_close: { weight: 72.5, sets: 3, reps: 6, rpe: "7.5", note: "保留充足余力，为后4周蓄能" }
+      },
+      5: {
+        bench_flat:  { weight: 85.0, sets: 4, reps: 4, rpe: "8-8.5", note: "第5周：平稳追平断练前85kg做组巅峰" },
+        bench_pause: { weight: 77.5, sets: 4, reps: 4, rpe: "7.5-8", variant: "1秒触胸停顿卧推", note: "切换！轻触下胸不卸力塌胸，停顿1秒爆发推起" },
+        bench_close: { weight: 75.0, sets: 3, reps: 6, rpe: "8",   note: "三头持续增力" }
+      },
+      6: {
+        bench_flat:  { weight: 87.5, sets: 4, reps: 4, rpe: "8.5", note: "第6周：历史突破！超越过去5年巅峰做组（建议上保护杠）" },
+        bench_pause: { weight: 80.0, sets: 4, reps: 3, rpe: "8",   variant: "1秒触胸停顿卧推", note: "停顿后向斜后方（锁骨上方）全力加速推起" },
+        bench_close: { weight: 77.5, sets: 3, reps: 5, rpe: "8-8.5", note: "高机械张力三头肌锁定训练" }
+      },
+      7: {
+        bench_flat:  { weight: 90.0, sets: 4, reps: 3, rpe: "8.5", note: "第7周：日常极限已破100kg门槛！务必请人保护或架安全杠" },
+        bench_pause: { weight: 82.5, sets: 4, reps: 3, rpe: "8",   variant: "1秒触胸停顿卧推", note: "保持起桥刚性与稳定" },
+        bench_close: { weight: 80.0, sets: 3, reps: 5, rpe: "8.5", note: "80kg窄握打穿锁定区" }
+      },
+      8: {
+        bench_flat:  { weight: 92.5, sets: 3, reps: 3, rpe: "8.5-9", note: "第8周：焊死100kg+日常硬实力！下周随时可试举100kg" },
+        bench_pause: { weight: 85.0, sets: 3, reps: 3, rpe: "8.5", variant: "1秒触胸停顿卧推", note: "高质量3组×3次完美收官" },
+        bench_close: { weight: 80.0, sets: 3, reps: 6, rpe: "8.5", note: "用次数进步完成最终锁定强化" }
+      }
+    };
+
+    const EXERCISES = {
+      bench_flat: {
+        id: "bench_flat",
+        name: "平板杠铃卧推",
+        engine: "bench",
+        gear: "护腕（≥80kg必缠）+ 腰带（≥85kg可选）",
+        restSec: 240,
+        cues:
+          "• 握距校准：看清FitX杠铃的81cm力环（双环看内侧环），固定为【中指或无名指压81cm环】，避免超宽握增大肩前剪切力。\n" +
+          "• 身体张力：沉肩收紧肩胛骨（往后裤兜塞），双脚踩实地面斜向前蹬（Leg Drive），臀部死死贴凳不抬起。\n" +
+          "• 轨迹要求：触下胸/剑突附近，推起时呈轻微J型曲线【向斜后方（锁骨上方）爆发推起】，快速越过离胸10-15cm的粘滞区。",
+        rule: "按第1~8周固定周期表推进。若某周因熬夜写论文极度疲劳导致RPE明显高出计划1.0以上，下周勿硬加周次，可在主页重复当前周次巩固一周。"
+      },
+      row_chest_wide: {
+        id: "row_chest_wide",
+        name: "胸垫支撑水平划船（宽握）",
+        engine: "double",
+        sets: 4,
+        repMin: 8,
+        repMax: 10,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "助力带（必带）",
+        restSec: 150,
+        cues:
+          "• 全程使用助力带解放前臂握力，零腰部压力，100%轰炸菱形肌、中下斜方肌与三角肌后束（为你打造厚实的卧推发射台）。\n" +
+          "• 宽握把手，大臂外展约45-60°，拉到顶峰用力挤压肩胛骨1秒，下放充分让肩胛骨前引拉伸。",
+        rule: "【首组触顶加片法】第1组做到 RPE 9（留1个余力）若达到 10 次，下次训练自动升重一格；未满10次则保持原重量，第2-4组因疲劳自然掉1-2次完全正常。"
+      },
+      incline_db_press: {
+        id: "incline_db_press",
+        name: "30°上斜哑铃卧推",
+        engine: "double",
+        sets: 3,
+        repMin: 8,
+        repMax: 10,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "护腕（可选）· 记录单只哑铃重量",
+        restSec: 120,
+        cues:
+          "• 调节靠背至30°低上斜（太陡会变推肩消耗前束）。沉肩挺胸，大臂与躯干呈45°左右夹角。\n" +
+          "• 离心下放控制2秒至胸大肌充分拉伸，底部不弹震，发力推起但顶部不锁死丢张力。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 10 次（单手重量），下次自动升至下一档哑铃（通常+2.5kg/单手）。"
+      },
+      lat_raise: {
+        id: "lat_raise",
+        name: "器械侧平举",
+        engine: "double",
+        sets: 3, // Day 4 上肢C 会覆盖为 4 组
+        repMin: 12,
+        repMax: 15,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "无需护具 · 上肢A与上肢C数据/笔记共享",
+        restSec: 90,
+        cues:
+          "• 修饰“宽肩窄腰”比例、视觉淡化腰侧游泳圈的第一王牌动作！系统性疲劳极低。\n" +
+          "• 全程沉肩不耸斜方肌，肘部微屈固定，想象把手臂向两侧墙壁“远处推开”，而非垂直向上抬。最后一组可拼至 RPE 9.5。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 15 次，下次训练升重一格（跨度若较大可手动微调）。本动作在上肢A（3组）和上肢C（4组）共享重量与历史。"
+      },
+      cable_overhead_tri: {
+        id: "cable_overhead_tri",
+        name: "绳索过头三头肌臂屈伸",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "护腕（可选）",
+        restSec: 90,
+        cues:
+          "• 背对龙门架，一脚前弓步稳住核心，大臂抬高夹在耳侧不动。\n" +
+          "• 充分屈肘让绳索下放到后脑勺深处，拉长占据三头肌最大体积的【长头】，伸直发力挤压1秒。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 12 次，下次增加最小配重片（可按FitX滑轮实际格数微调）。"
+      },
+
+      // Day 2: 下肢 A
+      back_squat: {
+        id: "back_squat",
+        name: "杠铃颈后深蹲",
+        engine: "double",
+        sets: 4,
+        repMin: 6,
+        repMax: 8,
+        rpe: "8",
+        defaultStep: 2.5,
+        gear: "腰带（必系）+ 护膝保暖",
+        restSec: 180,
+        cues:
+          "• 严格执行 RPE 8（每组留 2 次余力即停！），绝不变形硬顶，把下背和神经恢复留给卧推和练背。\n" +
+          "• 吸气撑满腹腔顶紧腰带，膝盖顺脚尖方向打开下蹲至大腿至少平行地面，稳稳蹬起。",
+        rule: "【首组触顶加片法】第1组在动作标准且留2次余力（RPE 8）前提下达到 8 次，下次加 2.5kg（两侧各1.25kg）。"
+      },
+      seated_leg_curl: {
+        id: "seated_leg_curl",
+        name: "坐姿器械腿弯举",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "压紧大腿挡板 · 下肢A与下肢B共享",
+        restSec: 120,
+        cues:
+          "• 零腰部负担强化腘绳肌，同时极大增强膝关节后侧稳定性，改善深蹲后的膝酸感。\n" +
+          "• 臀部与后背贴紧座椅，用力向后下勾到底部停顿挤压1秒，随后控制回放2秒（不让配重片撞击）。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 12 次，下次升重一格（FitX器械通常+5kg，可手动修改目标值）。"
+      },
+      bulgarian_split_squat: {
+        id: "bulgarian_split_squat",
+        name: "哑铃保加利亚分腿蹲",
+        engine: "double",
+        sets: 3,
+        repMin: 8,
+        repMax: 10,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "助力带（防手酸可带）· 记录单手哑铃重量",
+        restSec: 150,
+        cues:
+          "• 完美替代倒蹬机！前脚站稳，后脚背轻搭卧推凳，身体微前倾把重心压在前腿。\n" +
+          "• 先做弱侧腿，再做强侧腿，每侧都必须做满对应次数。组间休2分半足够心肺恢复。",
+        rule: "【首组触顶加片法】左右两侧在第1组都能标准完成 10 次（RPE 9）时，下次升级单手哑铃重量。"
+      },
+      leg_extension: {
+        id: "leg_extension",
+        name: "坐姿腿屈伸",
+        engine: "double",
+        sets: 3,
+        repMin: 12,
+        repMax: 15,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "调整靠背使膝关节对齐转轴",
+        restSec: 90,
+        cues:
+          "• 孤立雕刻股直肌。脚踝勾紧，用力踢直后在最高点停顿顶峰收缩 1 秒，下放控制。\n" +
+          "• 最后一组可以推到 RPE 9.5 榨干股四头肌。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 15 次，下次增加一格配重。"
+      },
+      hanging_leg_raise: {
+        id: "hanging_leg_raise",
+        name: "悬垂举腿",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 15,
+        rpe: "8.5",
+        defaultStep: 0,
+        isBodyweight: true,
+        gear: "裸手抓杠（顺便练握力耐力）· 负重默认0",
+        restSec: 90,
+        cues:
+          "• 不要只抬大腿（那是在练髂腰肌）！关键是把骨盆向胸口“卷起”（后倾），让下腹真正参与弯曲脊柱。\n" +
+          "• 尽量不要前后借力摆荡，若直腿太难可先曲膝举腿标准做满次数。",
+        rule: "【自重渐进】平时负重栏保持 0 kg；当第1组能无借力标准完成 15 次，可改为直腿慢放或双脚夹轻量哑铃。"
+      },
+
+      // Day 3: 上肢 B
+      bench_pause: {
+        id: "bench_pause",
+        name: "卧推粘滞点技术变式",
+        engine: "bench",
+        gear: "护腕（必缠）+ 腰带（第5周起可选）",
+        restSec: 180,
+        cues:
+          "• 专门治愈你“触胸反弹掩盖了离胸10-15cm粘滞点卡死”的核心武器！\n" +
+          "• 第1–4周执行【Spoto悬停卧推】：下放到离胸1-2厘米处完全静止悬停1整秒（默数1001）再推起，绝不碰胸！\n" +
+          "• 第5–8周切换【1秒触胸停顿卧推】：轻触胸口但绝不卸力塌胸，静止1秒后向锁骨方向爆发推起。",
+        rule: "严格按周次表执行（第5周起自动从Spoto切换为1秒停顿卧推）。重点追求停顿后的起动速度。"
+      },
+      pullup_pronated: {
+        id: "pullup_pronated",
+        name: "正手宽握自重引体向上",
+        engine: "pullup",
+        sets: 4,
+        gear: "裸手抓握（不带助力带，练真实握力）· 负重默认0",
+        restSec: 150,
+        cues:
+          "• 解决“第1组5个、第2组掉到3.5个”的铁律：严禁第1组做到力竭！\n" +
+          "• 第1周从【4, 3, 3, 3】或【3, 3, 3, 3】起步，每组在动作变形/明显减速前主动下杠（留1-2次余力）。\n" +
+          "• 每次拉起前先“沉肩解锁”（肩胛骨下沉），把胸口挺向横杠而非下巴硬伸。",
+        rule: "【总次数渐进引擎】App自动统计4组总次数。每周只需比上周同天4组总和增加 1~2 次即可，8周后单组极限稳步突破 8-10 个。"
+      },
+      pulldown_scissors: {
+        id: "pulldown_scissors",
+        name: "“大剪刀”分动式高位下拉",
+        engine: "double",
+        sets: 3,
+        repMin: 8,
+        repMax: 10,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "助力带（必带）· 记录单侧挂片重量",
+        restSec: 120,
+        cues:
+          "• 前面引体练完裸手握力了，这里必须立刻系上助力带！彻底屏蔽小臂酸痛，尽情榨干背阔肌。\n" +
+          "• 坐姿挺胸微后仰，想象用手肘往腰侧“插口袋”下拉，顶部充分抬肩拉伸背阔肌。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下单侧重量达到 10 次，下次单边增加 1.25kg 或 2.5kg 杠铃片。"
+      },
+      face_pull: {
+        id: "face_pull",
+        name: "绳索面拉",
+        engine: "double",
+        sets: 3,
+        repMin: 15,
+        repMax: 18,
+        rpe: "8.5",
+        defaultStep: 2.5,
+        gear: "双头绳索 · 严禁借力甩大重量",
+        restSec: 90,
+        cues:
+          "• 守护你曾经受过伤的肩关节 + 雕刻三角肌后束，让侧面看肩膀更圆润。\n" +
+          "• 对握绳索向额头/眉心方向拉，拉到位时大臂外旋（像做“双二头展示”姿势），手背在肘后方，停顿1秒。",
+        rule: "【高次数控制法】不拿重量当执念，保持 RPE 8.5 毫无代偿；第1组极轻松标准做到 18 次再考虑加一格小重量。"
+      },
+      hammer_curl: {
+        id: "hammer_curl",
+        name: "哑铃锤式弯举",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "记录单只哑铃重量 · 小臂增粗王牌",
+        restSec: 90,
+        cues:
+          "• 这不是孤立卷腕，而是直接轰炸决定小臂上半截粗壮度的核心肌群——肱桡肌，并增加手臂外侧视觉厚度。\n" +
+          "• 拳眼朝上对握哑铃，大臂夹紧身体两侧不前后摆动，匀速屈肘至顶峰挤压，控制2秒下放。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下标准完成 12 次（不晃腰借力），下次升级单手哑铃重量。"
+      },
+
+      // Day 4: 上肢 C
+      bench_close: {
+        id: "bench_close",
+        name: "窄握杠铃卧推",
+        engine: "bench",
+        gear: "护腕（必缠）",
+        restSec: 180,
+        cues:
+          "• 专门强化你大臂平行地面之后的三头肌接管推力与最终锁定能力。\n" +
+          "• 握距与肩同宽即可（约食指在光杆与滚花交界外侧一指处），千万不要两只手挨在一起窄握（伤手腕！）。\n" +
+          "• 大臂贴近身体约30-45°下放触下胸，用三头肌和内侧胸发力推起。",
+        rule: "按第1~8周固定周期表执行，配合80kg+负荷稳步推进。"
+      },
+      row_chest_neutral: {
+        id: "row_chest_neutral",
+        name: "胸垫支撑水平划船（对握/窄握）",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "助力带（必带）",
+        restSec: 120,
+        cues:
+          "• 生物力学上刺激背阔肌中下部（下背厚实度与宽度衔接）的顶级动作，且零腰椎压力。\n" +
+          "• 改用对握窄把，手肘紧贴身体两侧向髋部方向后拉，不要耸肩。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 12 次，下次升重一格。"
+      },
+      pec_deck: {
+        id: "pec_deck",
+        name: "蝴蝶机夹胸",
+        engine: "double",
+        sets: 3,
+        repMin: 12,
+        repMax: 15,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "座椅调至手柄与胸中部齐平",
+        restSec: 90,
+        cues:
+          "• 在不额外消耗三头肌的前提下，孤立补足胸部肌肥大刺激，视觉上把胸肌中缝与外沿拉饱满。\n" +
+          "• 全程沉肩不探肩，手肘保持固定微屈弧度，用大臂内侧向中间合拢挤压，下放控制至胸部有拉伸感。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 15 次，下次增加一格配重。"
+      },
+      pullup_supinated: {
+        id: "pullup_supinated",
+        name: "反手自重引体向上",
+        engine: "pullup",
+        sets: 4,
+        gear: "裸手抓握 · 负重默认0",
+        restSec: 150,
+        cues:
+          "• 升级为每周第2次自重引体主项！反手握距与肩同宽，肩关节极度舒适且二头深度参与，能拉起更大行程。\n" +
+          "• 同样严禁第1组力竭（留1-2次余力），感受背阔肌极致拉伸与底部发力启动，反哺周三的正手引体。",
+        rule: "【总次数渐进引擎】记录4组总次数，每次争取比上次总和推进 1~2 次。"
+      },
+      tricep_pushdown: {
+        id: "tricep_pushdown",
+        name: "绳索直杆/V杆三头下压",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "直杆或V形杆",
+        restSec: 90,
+        cues:
+          "• 继窄握卧推后精准收割三头肌外侧头。\n" +
+          "• 身体微微前倾，大臂像钉子一样夹紧身体两侧不动，完全伸直手臂锁紧挤压0.5秒，回放至大臂与前臂约80°即可。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 12 次，下次增加一格配重。"
+      },
+
+      // Day 5: 下肢 B
+      rdl_barbell: {
+        id: "rdl_barbell",
+        name: "杠铃罗马尼亚硬拉（RDL）",
+        engine: "double",
+        sets: 3,
+        repMin: 8,
+        repMax: 10,
+        rpe: "8",
+        defaultStep: 2.5,
+        gear: "腰带（必系）+ 助力带（必带）",
+        restSec: 180,
+        cues:
+          "• 替代伤腰传统硬拉的安全后链王牌！全程系腰带+助力带。\n" +
+          "• 从站立位开始，膝盖微屈角度锁死不变，屁股使劲往后墙顶，杠铃贴紧大腿前侧下放至小腿中上段（大腿后侧强烈拉伸即停，杠铃绝不触地！），随后臀部发力夹紧站起，腰背全程绷直中立。",
+        rule: "【首组触顶加片法】严格保持腰背挺直与 RPE 8（留2次余力），第1组达到 10 次后，下次小幅加 2.5~5kg。"
+      },
+      pause_squat: {
+        id: "pause_squat",
+        name: "底部2秒暂停杠铃深蹲",
+        engine: "double",
+        sets: 3,
+        repMin: 8,
+        repMax: 10,
+        rpe: "8",
+        defaultStep: 2.5,
+        gear: "腰带（必系）+ 护膝保暖",
+        restSec: 150,
+        cues:
+          "• 重量只需用 Day 2 颈后深蹲的 80-85% 左右。蹲到底部保持核心紧绷不塌腰，静止默数 2 秒（消除底部弹性反弹）再蹬起。\n" +
+          "• 既用较轻脊柱负担保护膝盖，又让股四头肌与核心得到极高质量的张力刺激。",
+        rule: "【首组触顶加片法】在完美停顿2秒且保持 RPE 8 的前提下，第1组达到 10 次即可小幅加片。"
+      },
+      calf_raise: {
+        id: "calf_raise",
+        name: "器械提踵",
+        engine: "double",
+        sets: 3,
+        repMin: 12,
+        repMax: 15,
+        rpe: "9",
+        defaultStep: 5,
+        gear: "站姿或坐姿器械皆可（固定用同一台即可）",
+        restSec: 90,
+        cues:
+          "• 严禁像弹簧一样上下弹跳！每次下放到最低点必须停顿拉伸 2 秒（彻底消除跟腱弹性反弹），随后用力踮起至最高点挤压1秒。",
+        rule: "【首组触顶加片法】标准2秒底端停顿下，第1组达到 15 次即升重一格。"
+      },
+      incline_machine_curl: {
+        id: "incline_machine_curl",
+        name: "上斜器械弯举",
+        engine: "double",
+        sets: 3,
+        repMin: 10,
+        repMax: 12,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "手臂后仰拉伸位发力",
+        restSec: 90,
+        cues:
+          "• 安排在练腿日收尾，错开练背日精力，同时享受在拉伸位极致充血刺激二头肌长头的泵感。\n" +
+          "• 大臂紧贴斜板不要耸肩或抬肘借力，下放充分伸展（不彻底锁死伤肘），离心控制2秒。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下达到 12 次，下次增加最小一档配重。"
+      },
+      reverse_curl: {
+        id: "reverse_curl",
+        name: "正手反握EZ曲杆/杠铃弯举",
+        engine: "double",
+        sets: 3,
+        repMin: 12,
+        repMax: 15,
+        rpe: "9",
+        defaultStep: 2.5,
+        gear: "推荐EZ曲杆（护手腕）",
+        restSec: 90,
+        cues:
+          "• 仅花4分钟，精准雕刻小臂前外侧伸肌群与肱桡肌，彻底补齐小臂纤细短板。\n" +
+          "• 手背朝上抓握曲杆，保持大臂夹紧躯干，手腕保持平直不要向下勾腕或背屈，匀速举起并控制下放。",
+        rule: "【首组触顶加片法】第1组在 RPE 9 下标准完成 15 次，下次增加 2.5kg（或换重一档固定杆）。"
+      }
+    };
+
+    const DAYS = [
+      {
+        dayId: "day1",
+        tag: "Day 1",
+        name: "上肢 A（卧推力量 + 背厚 + 侧肩）",
+        desc: "主项平板卧推 · 宽握划船 · 上斜哑铃 · 侧平举 · 过头三头",
+        warmups: [
+          "肩部理疗热身（泡沫轴开胸椎、绳索/弹力带内外旋等）：严格 ≤15分钟，做到 RPE 4 微温激活即停，绝对禁止做到酸胀疲劳！",
+          "平板卧推空杆递增热身（如 20kg×10 -> 40kg×6 -> 60kg×4 -> 70kg×2），每组快速推起。"
+        ],
+        items: [
+          { exId: "bench_flat" },
+          { exId: "row_chest_wide" },
+          { exId: "incline_db_press" },
+          { exId: "lat_raise", setsOverride: 3 },
+          { exId: "cable_overhead_tri" }
+        ]
+      },
+      {
+        dayId: "day2",
+        tag: "Day 2",
+        name: "下肢 A（深蹲主导 + 护膝后链）",
+        desc: "颈后深蹲 · 坐姿腿弯举 · 保加利亚分腿蹲 · 腿屈伸 · 悬垂举腿",
+        warmups: [
+          "10分钟单车或坡度走提高核心体温。",
+          "膝关节保暖激活：强烈建议穿长裤或戴护膝！先用极轻重量在坐姿腿屈伸做 2组×15次 慢速充血，再做几组徒手深蹲。"
+        ],
+        items: [
+          { exId: "back_squat" },
+          { exId: "seated_leg_curl" },
+          { exId: "bulgarian_split_squat" },
+          { exId: "leg_extension" },
+          { exId: "hanging_leg_raise" }
+        ]
+      },
+      {
+        dayId: "day3",
+        tag: "Day 3",
+        name: "上肢 B（卧推粘滞点 + 正手引体主项）",
+        desc: "Spoto/停顿卧推 · 正手引体 · 大剪刀下拉 · 面拉 · 锤式弯举",
+        warmups: [
+          "肩部理疗热身（≤15分钟，RPE 4 激活即止）。",
+          "卧推空杆递增热身至正式组前85%左右做1-2次激活。"
+        ],
+        items: [
+          { exId: "bench_pause" },
+          { exId: "pullup_pronated" },
+          { exId: "pulldown_scissors" },
+          { exId: "face_pull" },
+          { exId: "hammer_curl" }
+        ]
+      },
+      {
+        dayId: "day4",
+        tag: "Day 4",
+        name: "上肢 C（窄握锁定 + 反手引体 + 侧肩）",
+        desc: "窄握卧推 · 对握划船 · 蝴蝶机 · 反手引体 · 侧平举 · 三头下压",
+        warmups: [
+          "建议在 Day 3 练完后完整休息 1 天再开启本训练日。",
+          "肩部理疗热身（≤15分钟，RPE 4 激活即止）+ 窄握空杆递增热身。"
+        ],
+        items: [
+          { exId: "bench_close" },
+          { exId: "row_chest_neutral" },
+          { exId: "pec_deck" },
+          { exId: "pullup_supinated" },
+          { exId: "lat_raise", setsOverride: 4 },
+          { exId: "tricep_pushdown" }
+        ]
+      },
+      {
+        dayId: "day5",
+        tag: "Day 5",
+        name: "下肢 B（无伤RDL + 暂停深蹲 + 二头小臂）",
+        desc: "杠铃RDL · 2秒暂停深蹲 · 腿弯举 · 提踵 · 上斜弯举 · 反握弯举",
+        warmups: [
+          "10分钟髋膝动态激活（臀桥、徒手早安式、轻重量腿弯举 2组×15次充血）。",
+          "本训练日结束后安排完整休息日（Day 7全休），为下周 Day 1 卧推蓄满状态。"
+        ],
+        items: [
+          { exId: "rdl_barbell" },
+          { exId: "pause_squat" },
+          { exId: "seated_leg_curl" },
+          { exId: "calf_raise" },
+          { exId: "incline_machine_curl" },
+          { exId: "reverse_curl" }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // 2. 状态管理与持久化 (localStorage)
+    // =========================================================
+    const STORAGE_KEY = "fitx_100kg_v2_state";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            currentWeek: parsed.currentWeek || 1,
+            weekCompleted: parsed.weekCompleted || {},
+            notes: parsed.notes || {},
+            history: parsed.history || {},
+            progression: parsed.progression || {}, // { [exId]: { nextWeight: number } }
+            activeSession: parsed.activeSession || null,
+            timer: parsed.timer || null
+          };
+        }
+      } catch (e) {
+        console.error("Failed to load state", e);
+      }
+      return {
+        currentWeek: 1,
+        weekCompleted: {},
+        notes: {},
+        history: {},
+        progression: {},
+        activeSession: null,
+        timer: null
+      };
+    }
+
+    let state = loadState();
+    let ui = {
+      view: state.activeSession ? "workout" : "home", // "home" | "workout"
+      previewDayId: null,
+      backupModalOpen: false,
+      historyExpanded: {}, // { [exId]: boolean }
+      warmupExpanded: true,
+      timerFinishedAlerted: false
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert("本地存储空间异常，请及时导出备份！");
+      }
+    }
+
+    // =========================================================
+    // 3. 音频与震动提醒（Web Audio API，零外部素材）
+    // =========================================================
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        // Play silent tiny pulse to unlock mobile audio permission synchronously inside click
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.01);
+      } catch (e) {}
+    }
+
+    function playRestDoneSound() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([240, 100, 240]);
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        [0, 0.22].forEach((offset, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(idx === 0 ? 880 : 1046.5, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.19);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 4. 工具函数
+    // =========================================================
+    function formatSec(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function formatRestText(sec) {
+      const m = Math.floor(sec / 60);
+      const r = sec % 60;
+      if (r === 0) return `${m}分钟`;
+      return `${m}分${r}秒`;
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${d.getFullYear()}-${mm}-${dd} ${hh}:${min}`;
+    }
+
+    function getDayConfig(dayId) {
+      return DAYS.find(d => d.dayId === dayId);
+    }
+
+    function getLastHistory(exId) {
+      const list = state.history[exId] || [];
+      return list.length > 0 ? list[0] : null;
+    }
+
+    function getExerciseDisplayName(exId, week) {
+      const ex = EXERCISES[exId];
+      if (exId === "bench_pause") {
+        const bp = BENCH_SCHEDULE[week]?.bench_pause;
+        return bp?.variant || ex.name;
+      }
+      return ex.name;
+    }
+
+    function getInitialExerciseDraft(item, week) {
+      const ex = EXERCISES[item.exId];
+      const setCount = item.setsOverride || (ex.engine === "bench" ? BENCH_SCHEDULE[week][ex.id].sets : ex.sets);
+      const last = getLastHistory(ex.id);
+      const prog = state.progression[ex.id];
+
+      const sets = [];
+      if (ex.engine === "bench") {
+        const plan = BENCH_SCHEDULE[week][ex.id];
+        for (let i = 0; i < plan.sets; i++) {
+          sets.push({
+            weight: String(plan.weight),
+            reps: String(plan.reps),
+            done: false
+          });
+        }
+        return { sets, upgradeEnabled: false, customNextWeight: null };
+      }
+
+      if (ex.engine === "pullup") {
+        for (let i = 0; i < setCount; i++) {
+          const prevSet = last?.sets?.[i];
+          sets.push({
+            weight: prevSet?.weight !== undefined ? String(prevSet.weight) : "0",
+            reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "",
+            done: false
+          });
+        }
+        return { sets, upgradeEnabled: false, customNextWeight: null };
+      }
+
+      // Engine B: Double progression
+      let defaultWeight = "";
+      if (prog && prog.nextWeight !== undefined && prog.nextWeight !== null) {
+        defaultWeight = String(prog.nextWeight);
+      } else if (last && last.sets && last.sets[0] && last.sets[0].weight !== "") {
+        defaultWeight = String(last.sets[0].weight);
+      } else if (ex.isBodyweight) {
+        defaultWeight = "0";
+      }
+
+      for (let i = 0; i < setCount; i++) {
+        const prevSet = last?.sets?.[i];
+        sets.push({
+          weight: defaultWeight,
+          reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "",
+          done: false
+        });
+      }
+
+      return {
+        sets,
+        upgradeEnabled: true, // 当触发条件时默认勾选升重
+        customNextWeight: null
+      };
+    }
+
+    function startWorkout(dayId) {
+      const day = getDayConfig(dayId);
+      const week = state.currentWeek;
+      const exercisesDraft = {};
+      day.items.forEach(item => {
+        exercisesDraft[item.exId] = getInitialExerciseDraft(item, week);
+      });
+      state.activeSession = {
+        week,
+        dayId,
+        startedAt: Date.now(),
+        warmupDone: false,
+        currentTab: 0, // 0 .. items.length - 1, items.length = finish tab
+        exercises: exercisesDraft
+      };
+      ui.previewDayId = null;
+      ui.warmupExpanded = true;
+      ui.view = "workout";
+      saveState();
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    // =========================================================
+    // 5. 休息倒计时引擎
+    // =========================================================
+    let timerInterval = null;
+
+    function startTimer(seconds, exName) {
+      unlockAudio();
+      ui.timerFinishedAlerted = false;
+      state.timer = {
+        endTime: Date.now() + seconds * 1000,
+        totalSec: seconds,
+        exName
+      };
+      saveState();
+      updateTimerDOM();
+      ensureTimerLoop();
+    }
+
+    function adjustTimer(deltaSec) {
+      if (!state.timer) return;
+      const now = Date.now();
+      const base = Math.max(now, state.timer.endTime);
+      state.timer.endTime = base + deltaSec * 1000;
+      if (state.timer.endTime <= now) {
+        stopTimer();
+        return;
+      }
+      ui.timerFinishedAlerted = false;
+      saveState();
+      updateTimerDOM();
+    }
+
+    function stopTimer() {
+      state.timer = null;
+      ui.timerFinishedAlerted = false;
+      saveState();
+      updateTimerDOM();
+    }
+
+    function ensureTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      if (!state.timer) return;
+      timerInterval = setInterval(() => {
+        if (!state.timer) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          return;
+        }
+        updateTimerDOM();
+      }, 500);
+    }
+
+    function updateTimerDOM() {
+      const container = document.getElementById("timer-slot");
+      if (!container) return;
+      if (!state.timer || ui.view !== "workout") {
+        container.innerHTML = "";
+        return;
+      }
+      const remSec = Math.ceil((state.timer.endTime - Date.now()) / 1000);
+      if (remSec <= 0) {
+        if (!ui.timerFinishedAlerted) {
+          ui.timerFinishedAlerted = true;
+          playRestDoneSound();
+        }
+        container.innerHTML = `
+          <div class="timer-pill finished">
+            <div class="timer-left">
+              <span class="timer-clock">00:00</span>
+              <span class="timer-label">休息结束 · 准备下一组 (${escapeHtml(state.timer.exName)})</span>
+            </div>
+            <div class="timer-actions">
+              <button class="btn btn-primary btn-sm" onclick="stopTimer()">关闭</button>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="timer-pill">
+            <div class="timer-left">
+              <span class="timer-clock">${formatSec(remSec)}</span>
+              <span class="timer-label">${escapeHtml(state.timer.exName)} 组间休息</span>
+            </div>
+            <div class="timer-actions">
+              <button class="btn btn-sm" onclick="adjustTimer(-30)">-30s</button>
+              <button class="btn btn-sm" onclick="adjustTimer(30)">+30s</button>
+              <button class="btn btn-ghost btn-sm" onclick="stopTimer()">跳过</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.timer) {
+        updateTimerDOM();
+      }
+    });
+
+    // =========================================================
+    // 6. 自动重量迭代计算与交互（不重绘输入框防丢焦点）
+    // =========================================================
+    function checkUpgradeTriggered(ex, exDraft) {
+      if (ex.engine !== "double" || !exDraft || !exDraft.sets || !exDraft.sets[0]) {
+        return { triggered: false };
+      }
+      const s0 = exDraft.sets[0];
+      const repsVal = parseFloat(s0.reps);
+      const weightVal = parseFloat(s0.weight);
+      if (isNaN(repsVal) || repsVal < ex.repMax) {
+        return { triggered: false };
+      }
+      if (ex.isBodyweight && (isNaN(weightVal) || weightVal === 0) && ex.defaultStep === 0) {
+        return { triggered: false };
+      }
+      const baseW = isNaN(weightVal) ? 0 : weightVal;
+      const suggested = Number((baseW + ex.defaultStep).toFixed(2));
+      const finalTarget =
+        exDraft.customNextWeight !== null && exDraft.customNextWeight !== undefined && exDraft.customNextWeight !== ""
+          ? exDraft.customNextWeight
+          : suggested;
+
+      return {
+        triggered: true,
+        suggested,
+        targetWeight: finalTarget
+      };
+    }
+
+    function updateProgressionUI(exId) {
+      const session = state.activeSession;
+      if (!session) return;
+      const ex = EXERCISES[exId];
+      const exDraft = session.exercises[exId];
+      const box = document.getElementById(`prog-dynamic-${exId}`);
+      if (!box) return;
+
+      if (ex.engine === "double") {
+        const res = checkUpgradeTriggered(ex, exDraft);
+        if (res.triggered) {
+          box.innerHTML = `
+            <div class="auto-upgrade-box">
+              <div class="auto-upgrade-title">🎉 触发升重条件！（第1组已达 ${ex.repMax} 次上限）</div>
+              <div class="auto-upgrade-row">
+                <input type="checkbox" id="chk-up-${exId}" ${exDraft.upgradeEnabled ? "checked" : ""}
+                  onchange="toggleUpgrade('${exId}', this.checked)" />
+                <label for="chk-up-${exId}">完成训练后，下次默认重量自动升至</label>
+                <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input"
+                  value="${escapeAttr(res.targetWeight)}"
+                  oninput="setCustomNextWeight('${exId}', this.value)" />
+                <span>kg</span>
+              </div>
+            </div>
+          `;
+        } else {
+          box.innerHTML = "";
+        }
+      } else if (ex.engine === "pullup") {
+        const total = exDraft.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
+        const last = getLastHistory(exId);
+        const lastTotal = last ? last.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0) : null;
+        box.innerHTML = `
+          <div class="pullup-tracker">
+            <span>本次当前总计：<strong>${total} 次</strong></span>
+            <span>${lastTotal !== null ? `上次总计：${lastTotal} 次（目标 ≥ ${lastTotal + 1} 次）` : "首次记录：保持第1组不力竭"}</span>
+          </div>
+        `;
+      }
+    }
+
+    window.onSetInput = function(exId, setIdx, field, value) {
+      const session = state.activeSession;
+      if (!session) return;
+      const exDraft = session.exercises[exId];
+      exDraft.sets[setIdx][field] = value;
+      // 如果修改第1组重量且尚未手动定制下一轮重量，自动清除旧的定制缓存以便重新按新重量+增量计算
+      if (setIdx === 0 && field === "weight") {
+        exDraft.customNextWeight = null;
+      }
+      saveState();
+      updateProgressionUI(exId);
+    };
+
+    window.toggleUpgrade = function(exId, checked) {
+      if (!state.activeSession) return;
+      state.activeSession.exercises[exId].upgradeEnabled = checked;
+      saveState();
+    };
+
+    window.setCustomNextWeight = function(exId, val) {
+      if (!state.activeSession) return;
+      state.activeSession.exercises[exId].customNextWeight = val;
+      saveState();
+    };
+
+    window.toggleSetDone = function(exId, setIdx) {
+      const session = state.activeSession;
+      if (!session) return;
+      const ex = EXERCISES[exId];
+      const exDraft = session.exercises[exId];
+      const s = exDraft.sets[setIdx];
+
+      s.done = !s.done;
+      if (s.done) {
+        startTimer(ex.restSec, getExerciseDisplayName(exId, session.week));
+      }
+      saveState();
+
+      // 局部更新当前行和Tab状态，不打断其它输入状态
+      const rowEl = document.getElementById(`set-row-${exId}-${setIdx}`);
+      if (rowEl) {
+        rowEl.classList.toggle("done", s.done);
+      }
+      updateTabStatusDot(exId);
+      updateProgressionUI(exId);
+    };
+
+    function updateTabStatusDot(exId) {
+      const session = state.activeSession;
+      if (!session) return;
+      const day = getDayConfig(session.dayId);
+      const idx = day.items.findIndex(it => it.exId === exId);
+      const tabEl = document.getElementById(`ex-tab-${idx}`);
+      if (!tabEl) return;
+      const allDone = session.exercises[exId].sets.every(s => s.done);
+      tabEl.classList.toggle("all-done", allDone);
+      const dot = tabEl.querySelector(".tab-dot");
+      if (allDone && !dot) {
+        const span = document.createElement("span");
+        span.className = "tab-dot";
+        tabEl.prepend(span);
+      } else if (!allDone && dot) {
+        dot.remove();
+      }
+    }
+
+    window.modifySetCount = function(exId, delta) {
+      const session = state.activeSession;
+      if (!session) return;
+      const sets = session.exercises[exId].sets;
+      if (delta < 0 && sets.length <= 1) return;
+      if (delta > 0) {
+        const lastRow = sets[sets.length - 1];
+        sets.push({ weight: lastRow ? lastRow.weight : "", reps: lastRow ? lastRow.reps : "", done: false });
+      } else {
+        sets.pop();
+      }
+      saveState();
+      render();
+    };
+
+    window.onNoteInput = function(exId, val) {
+      state.notes[exId] = val;
+      saveState();
+    };
+
+    window.toggleHistory = function(exId) {
+      ui.historyExpanded[exId] = !ui.historyExpanded[exId];
+      render();
+    };
+
+    // =========================================================
+    // 7. 完成训练 & 保存记录
+    // =========================================================
+    window.finishWorkout = function() {
+      const session = state.activeSession;
+      if (!session) return;
+      const day = getDayConfig(session.dayId);
+      const now = Date.now();
+
+      day.items.forEach(item => {
+        const exId = item.exId;
+        const ex = EXERCISES[exId];
+        const exDraft = session.exercises[exId];
+
+        // 优先保存勾选“√”的组；若用户填了次数但忘了点“√”，也纳入有效组
+        const loggedSets = exDraft.sets
+          .filter(s => s.done || (s.reps !== "" && parseFloat(s.reps) > 0))
+          .map(s => ({
+            weight: s.weight === "" ? (ex.isBodyweight ? "0" : "0") : String(s.weight),
+            reps: s.reps === "" ? "0" : String(s.reps)
+          }));
+
+        if (loggedSets.length > 0) {
+          if (!state.history[exId]) state.history[exId] = [];
+          state.history[exId].unshift({
+            ts: now,
+            week: session.week,
+            dayId: session.dayId,
+            dayTag: day.tag,
+            variantName: getExerciseDisplayName(exId, session.week),
+            sets: loggedSets
+          });
+        }
+
+        // 处理自动重量迭代
+        if (ex.engine === "double") {
+          const res = checkUpgradeTriggered(ex, exDraft);
+          if (res.triggered && exDraft.upgradeEnabled) {
+            const nextW = parseFloat(res.targetWeight);
+            if (!isNaN(nextW)) {
+              state.progression[exId] = { nextWeight: nextW };
+            }
+          } else if (loggedSets.length > 0 && loggedSets[0].weight !== "") {
+            const keptW = parseFloat(loggedSets[0].weight);
+            if (!isNaN(keptW)) {
+              state.progression[exId] = { nextWeight: keptW };
+            }
+          }
+        }
+      });
+
+      if (!state.weekCompleted[session.week]) {
+        state.weekCompleted[session.week] = {};
+      }
+      state.weekCompleted[session.week][session.dayId] = now;
+
+      state.activeSession = null;
+      state.timer = null;
+      ui.timerFinishedAlerted = false;
+      ui.view = "home";
+      saveState();
+      render();
+      window.scrollTo(0, 0);
+    };
+
+    window.discardSession = function() {
+      if (!confirm("确定要放弃当前未保存的训练草稿吗？（已写的个人笔记会保留）")) return;
+      state.activeSession = null;
+      state.timer = null;
+      ui.view = "home";
+      saveState();
+      render();
+    };
+
+    // =========================================================
+    // 8. 导航与备份弹窗控制
+    // =========================================================
+    window.selectWeek = function(w) {
+      state.currentWeek = w;
+      saveState();
+      render();
+    };
+
+    window.openDayPreview = function(dayId) {
+      ui.previewDayId = dayId;
+      render();
+    };
+
+    window.closeDayPreview = function() {
+      ui.previewDayId = null;
+      render();
+    };
+
+    window.switchTab = function(tabIndex) {
+      if (!state.activeSession) return;
+      state.activeSession.currentTab = tabIndex;
+      saveState();
+      render();
+      window.scrollTo(0, 0);
+      setTimeout(() => {
+        const activeTabEl = document.querySelector(".ex-tab.active");
+        if (activeTabEl) {
+          activeTabEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      }, 20);
+    };
+
+    window.goHomeFromWorkout = function() {
+      ui.view = "home";
+      render();
+      window.scrollTo(0, 0);
+    };
+
+    window.resumeActiveWorkout = function() {
+      if (!state.activeSession) return;
+      ui.view = "workout";
+      render();
+      window.scrollTo(0, 0);
+    };
+
+    window.toggleWarmup = function() {
+      ui.warmupExpanded = !ui.warmupExpanded;
+      render();
+    };
+
+    window.markWarmupDone = function() {
+      if (!state.activeSession) return;
+      state.activeSession.warmupDone = !state.activeSession.warmupDone;
+      if (state.activeSession.warmupDone) ui.warmupExpanded = false;
+      saveState();
+      render();
+    };
+
+    window.openBackupModal = function() {
+      ui.backupModalOpen = true;
+      render();
+    };
+
+    window.closeBackupModal = function() {
+      ui.backupModalOpen = false;
+      render();
+    };
+
+    window.copyBackupJSON = function() {
+      const txt = JSON.stringify(state);
+      navigator.clipboard?.writeText(txt).then(
+        () => alert("备份JSON已复制到剪贴板，请粘贴保存到手机备忘录！"),
+        () => alert("自动复制失败，请手动全选下方文本框复制。")
+      );
+    };
+
+    window.importBackupJSON = function() {
+      const el = document.getElementById("import-json-area");
+      if (!el) return;
+      try {
+        const parsed = JSON.parse(el.value.trim());
+        if (!parsed || typeof parsed !== "object" || !parsed.history) {
+          alert("JSON 格式无效，请检查是否完整粘贴。");
+          return;
+        }
+        state = {
+          currentWeek: parsed.currentWeek || 1,
+          weekCompleted: parsed.weekCompleted || {},
+          notes: parsed.notes || {},
+          history: parsed.history || {},
+          progression: parsed.progression || {},
+          activeSession: null,
+          timer: null
+        };
+        saveState();
+        ui.backupModalOpen = false;
+        alert("数据恢复成功！");
+        render();
+      } catch (e) {
+        alert("解析失败：" + e.message);
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    // =========================================================
+    // 9. 视图渲染
+    // =========================================================
+    function render() {
+      const root = document.getElementById("app");
+      if (ui.view === "workout" && state.activeSession) {
+        root.innerHTML = renderWorkoutView();
+        updateTimerDOM();
+      } else {
+        root.innerHTML = renderHomeView();
+      }
+    }
+
+    function renderHomeView() {
+      const w = state.currentWeek;
+      const bp = BENCH_SCHEDULE[w];
+      const completedMap = state.weekCompleted[w] || {};
+      const doneCount = Object.keys(completedMap).length;
+
+      let activeBannerHtml = "";
+      if (state.activeSession) {
+        const actDay = getDayConfig(state.activeSession.dayId);
+        activeBannerHtml = `
+          <div class="active-banner">
+            <div class="active-banner-text">
+              <strong>进行中：第 ${state.activeSession.week} 周 · ${actDay.tag}</strong>
+              <span>点击继续未完成的训练（记录已自动暂存）</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="resumeActiveWorkout()">继续训练</button>
+          </div>
+        `;
+      }
+
+      const weekPillsHtml = [1, 2, 3, 4, 5, 6, 7, 8]
+        .map(num => `<div class="week-pill ${num === w ? "active" : ""}" onclick="selectWeek(${num})">W${num}</div>`)
+        .join("");
+
+      const daysHtml = DAYS.map(day => {
+        const isDone = !!completedMap[day.dayId];
+        return `
+          <div class="day-card ${isDone ? "completed" : ""}" onclick="openDayPreview('${day.dayId}')">
+            <div>
+              <div class="day-title-row">
+                <span class="day-tag">${day.tag}</span>
+                <span class="day-name">${escapeHtml(day.name)}</span>
+              </div>
+              <div class="day-desc">${escapeHtml(day.desc)}</div>
+            </div>
+            <div class="day-status ${isDone ? "done" : ""}">${isDone ? "✓ 已完成" : "开始 ›"}</div>
+          </div>
+        `;
+      }).join("");
+
+      let previewModalHtml = "";
+      if (ui.previewDayId) {
+        const day = getDayConfig(ui.previewDayId);
+        const listHtml = day.items.map((item, idx) => {
+          const ex = EXERCISES[item.exId];
+          const name = getExerciseDisplayName(ex.id, w);
+          let meta = "";
+          if (ex.engine === "bench") {
+            const p = BENCH_SCHEDULE[w][ex.id];
+            meta = `${p.weight}kg · ${p.sets}×${p.reps}`;
+          } else if (ex.engine === "pullup") {
+            meta = `自重 · ${ex.sets}组 (留1-2余力)`;
+          } else {
+            const setsCount = item.setsOverride || ex.sets;
+            const progW = state.progression[ex.id]?.nextWeight;
+            const lastW = getLastHistory(ex.id)?.sets?.[0]?.weight;
+            const showW = progW !== undefined ? `${progW}kg` : (lastW ? `${lastW}kg` : "待定");
+            meta = `${showW} · ${setsCount}×${ex.repMin}-${ex.repMax}`;
+          }
+          return `
+            <div class="preview-ex-item">
+              <span>${idx + 1}. ${escapeHtml(name)}</span>
+              <span class="preview-ex-meta">${escapeHtml(meta)}</span>
+            </div>
+          `;
+        }).join("");
+
+        previewModalHtml = `
+          <div class="modal-backdrop" onclick="if(event.target===this) closeDayPreview()">
+            <div class="modal-card">
+              <h3 class="modal-title">第 ${w} 周 · ${day.tag} 动作清单</h3>
+              <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(day.name)}</div>
+              <div class="preview-ex-list">${listHtml}</div>
+              <div style="display:flex; gap:10px;">
+                <button class="btn" style="flex:1;" onclick="closeDayPreview()">取消</button>
+                <button class="btn btn-primary" style="flex:2;" onclick="startWorkout('${day.dayId}')">开始训练</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      let backupModalHtml = "";
+      if (ui.backupModalOpen) {
+        const currentJson = escapeHtml(JSON.stringify(state));
+        backupModalHtml = `
+          <div class="modal-backdrop" onclick="if(event.target===this) closeBackupModal()">
+            <div class="modal-card">
+              <h3 class="modal-title">数据备份与恢复</h3>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
+                所有训练记录离线保存在手机本地。建议每1-2周复制一次备份文本存入备忘录，防止误清浏览器缓存。
+              </p>
+              <button class="btn btn-primary btn-block btn-sm" style="margin-bottom:10px;" onclick="copyBackupJSON()">一键复制当前全部记录 (JSON)</button>
+              <textarea id="import-json-area" class="note-textarea" style="min-height:110px; font-size:11.5px;">${currentJson}</textarea>
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn" style="flex:1;" onclick="closeBackupModal()">关闭</button>
+                <button class="btn btn-amber" style="flex:1;" onclick="importBackupJSON()">从文本框恢复数据</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="home-header">
+          <div class="app-title">
+            <span>100kg 专属周期训练</span>
+            <button class="btn btn-sm" onclick="openBackupModal()">备份/恢复</button>
+          </div>
+          <p class="app-subtitle">8周 V2.0 计划 · 不绑定日历 · 建议练3休1、练2休1</p>
+        </div>
+
+        <div class="week-selector-card">
+          <div class="week-header">
+            <span class="week-label">当前训练周次（手动切换容错）</span>
+            <span class="week-badge">第 ${w} 周 · 本周已练 ${doneCount}/5</span>
+          </div>
+          <div class="week-pills">${weekPillsHtml}</div>
+          <div class="week-bench-summary">
+            <span>平板：<strong>${bp.bench_flat.weight}kg ${bp.bench_flat.sets}×${bp.bench_flat.reps}</strong></span>
+            <span>${bp.bench_pause.variant}：<strong>${bp.bench_pause.weight}kg ${bp.bench_pause.sets}×${bp.bench_pause.reps}</strong></span>
+            <span>窄握：<strong>${bp.bench_close.weight}kg ${bp.bench_close.sets}×${bp.bench_close.reps}</strong></span>
+          </div>
+        </div>
+
+        ${activeBannerHtml}
+
+        <div class="day-list">${daysHtml}</div>
+
+        <div class="home-footer">
+          <span>FitX 离线版 · 7h睡眠恢复优化</span>
+          <span>数据仅存本地</span>
+        </div>
+
+        ${previewModalHtml}
+        ${backupModalHtml}
+      `;
+    }
+
+    function renderWorkoutView() {
+      const session = state.activeSession;
+      const day = getDayConfig(session.dayId);
+      const w = session.week;
+      const totalTabs = day.items.length; // 0..N-1 are exercises, N is finish page
+      const curTab = Math.min(session.currentTab, totalTabs);
+
+      const tabsHtml = day.items.map((item, idx) => {
+        const ex = EXERCISES[item.exId];
+        const exDraft = session.exercises[item.exId];
+        const allDone = exDraft.sets.every(s => s.done);
+        const shortName = getExerciseDisplayName(item.exId, w).replace(/（.*?）|\(.*?\)/g, "");
+        return `
+          <button id="ex-tab-${idx}" class="ex-tab ${curTab === idx ? "active" : ""} ${allDone ? "all-done" : ""}" onclick="switchTab(${idx})">
+            ${allDone ? '<span class="tab-dot"></span>' : ""}
+            <span>${idx + 1}. ${escapeHtml(shortName)}</span>
+          </button>
+        `;
+      }).join("");
+
+      const finishTabHtml = `
+        <button class="ex-tab finish-tab ${curTab === totalTabs ? "active" : ""}" onclick="switchTab(${totalTabs})">
+          ✓ 完成训练
+        </button>
+      `;
+
+      let mainContentHtml = "";
+      let nextBtnHtml = "";
+
+      if (curTab < totalTabs) {
+        const currentItem = day.items[curTab];
+        mainContentHtml = renderExercisePage(currentItem, curTab === 0);
+        const nextLabel = curTab === totalTabs - 1 ? "前往：完成训练 ›" : "下一个动作 ›";
+        nextBtnHtml = `
+          <div class="next-btn-wrap">
+            <button class="btn btn-primary next-btn" onclick="switchTab(${curTab + 1})">${nextLabel}</button>
+          </div>
+        `;
+      } else {
+        mainContentHtml = renderFinishPage();
+      }
+
+      return `
+        <div class="workout-topbar">
+          <div class="topbar-row">
+            <button class="btn btn-sm" onclick="goHomeFromWorkout()">‹ 主页</button>
+            <div class="topbar-title">第 ${w} 周 · ${day.tag} ${escapeHtml(day.name.split("（")[0])}</div>
+            <button class="btn btn-danger btn-sm" onclick="discardSession()">放弃</button>
+          </div>
+          <div class="ex-tabs">
+            ${tabsHtml}
+            ${finishTabHtml}
+          </div>
+        </div>
+
+        ${mainContentHtml}
+
+        <div class="bottom-dock">
+          <div class="bottom-dock-inner">
+            <div id="timer-slot"></div>
+            ${nextBtnHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExercisePage(item, isFirstExercise) {
+      const session = state.activeSession;
+      const day = getDayConfig(session.dayId);
+      const w = session.week;
+      const ex = EXERCISES[item.exId];
+      const exDraft = session.exercises[item.exId];
+      const displayName = getExerciseDisplayName(ex.id, w);
+      const last = getLastHistory(ex.id);
+
+      let warmupHtml = "";
+      if (isFirstExercise && day.warmups && day.warmups.length > 0) {
+        const listItems = day.warmups.map(txt => `<li>${escapeHtml(txt)}</li>`).join("");
+        warmupHtml = `
+          <div class="warmup-box">
+            <div class="warmup-header" onclick="toggleWarmup()">
+              <span>🔥 今日热身检查清单 ${session.warmupDone ? "（已完成 ✓）" : "（点击展开/收起）"}</span>
+              <span>${ui.warmupExpanded ? "▲" : "▼"}</span>
+            </div>
+            ${ui.warmupExpanded ? `
+              <div class="warmup-body">
+                <ul>${listItems}</ul>
+                <button class="btn ${session.warmupDone ? "" : "btn-amber"} btn-sm btn-block" onclick="markWarmupDone()">
+                  ${session.warmupDone ? "已完成热身 ✓（点击撤销）" : "标记：已完成全部热身"}
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      // Badges & prescription summary
+      let targetBadges = "";
+      let benchWeekNote = "";
+      if (ex.engine === "bench") {
+        const bp = BENCH_SCHEDULE[w][ex.id];
+        targetBadges = `
+          <span class="badge badge-amber">W${w}处方：${bp.weight}kg × ${bp.sets}组 × ${bp.reps}次</span>
+          <span class="badge badge-blue">目标 RPE ${bp.rpe}</span>
+          <span class="badge">休 ${formatRestText(ex.restSec)}</span>
+        `;
+        benchWeekNote = `\n• 本周执行重点：${bp.note}`;
+      } else if (ex.engine === "pullup") {
+        targetBadges = `
+          <span class="badge badge-blue">${exDraft.sets.length}组 · 每组留1-2余力</span>
+          <span class="badge">休 ${formatRestText(ex.restSec)}</span>
+        `;
+      } else {
+        targetBadges = `
+          <span class="badge badge-green">${exDraft.sets.length}组 × ${ex.repMin}-${ex.repMax}次</span>
+          <span class="badge badge-blue">目标 RPE ${ex.rpe}</span>
+          <span class="badge">休 ${formatRestText(ex.restSec)}</span>
+        `;
+      }
+
+      // Sets rows
+      const weightLabel = ex.isBodyweight ? "附加负重(kg)" : "重量(kg)";
+      const setsRowsHtml = exDraft.sets.map((s, idx) => {
+        const prevS = last?.sets?.[idx];
+        const prevText = prevS ? `上次 ${prevS.weight}×${prevS.reps}` : "首次记录";
+        return `
+          <div id="set-row-${ex.id}-${idx}" class="set-row ${s.done ? "done" : ""}">
+            <div class="set-num">
+              第${idx + 1}组
+              <span class="set-prev">${escapeHtml(prevText)}</span>
+            </div>
+            <div class="input-wrap">
+              <label>${weightLabel}</label>
+              <input type="number" step="any" inputmode="decimal" class="num-input"
+                value="${escapeAttr(s.weight)}"
+                placeholder="${ex.isBodyweight ? "0" : "kg"}"
+                onfocus="this.select()"
+                oninput="onSetInput('${ex.id}', ${idx}, 'weight', this.value)" />
+            </div>
+            <div class="input-wrap">
+              <label>次数</label>
+              <input type="number" step="1" inputmode="numeric" class="num-input"
+                value="${escapeAttr(s.reps)}"
+                placeholder="${ex.engine === "double" ? `${ex.repMin}-${ex.repMax}` : "次"}"
+                onfocus="this.select()"
+                oninput="onSetInput('${ex.id}', ${idx}, 'reps', this.value)" />
+            </div>
+            <button class="check-btn" onclick="toggleSetDone('${ex.id}', ${idx})" aria-label="完成该组">✓</button>
+          </div>
+        `;
+      }).join("");
+
+      // Dynamic progression preview inside initial render
+      let initialProgDynamicHtml = "";
+      if (ex.engine === "double") {
+        const res = checkUpgradeTriggered(ex, exDraft);
+        if (res.triggered) {
+          initialProgDynamicHtml = `
+            <div class="auto-upgrade-box">
+              <div class="auto-upgrade-title">🎉 触发升重条件！（第1组已达 ${ex.repMax} 次上限）</div>
+              <div class="auto-upgrade-row">
+                <input type="checkbox" id="chk-up-${ex.id}" ${exDraft.upgradeEnabled ? "checked" : ""}
+                  onchange="toggleUpgrade('${ex.id}', this.checked)" />
+                <label for="chk-up-${ex.id}">完成训练后，下次默认重量自动升至</label>
+                <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input"
+                  value="${escapeAttr(res.targetWeight)}"
+                  oninput="setCustomNextWeight('${ex.id}', this.value)" />
+                <span>kg</span>
+              </div>
+            </div>
+          `;
+        }
+      } else if (ex.engine === "pullup") {
+        const total = exDraft.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
+        const lastTotal = last ? last.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0) : null;
+        initialProgDynamicHtml = `
+          <div class="pullup-tracker">
+            <span>本次当前总计：<strong>${total} 次</strong></span>
+            <span>${lastTotal !== null ? `上次总计：${lastTotal} 次（目标 ≥ ${lastTotal + 1} 次）` : "首次记录：保持第1组不力竭"}</span>
+          </div>
+        `;
+      }
+
+      // History Accordion
+      const histList = state.history[ex.id] || [];
+      const isHistOpen = !!ui.historyExpanded[ex.id];
+      const histItemsHtml = histList.length === 0
+        ? `<div style="font-size:12.5px; color:var(--text-dim);">暂无历史完成记录。</div>`
+        : histList.map(h => {
+            const setStr = h.sets.map(st => `${st.weight}kg×${st.reps}`).join("  |  ");
+            const totalReps = ex.engine === "pullup"
+              ? `（共 ${h.sets.reduce((a, b) => a + (parseInt(b.reps, 10) || 0), 0)} 次）`
+              : "";
+            return `
+              <div class="history-item">
+                <div class="history-meta">
+                  <span>第${h.week}周 · ${escapeHtml(h.dayTag)} · ${escapeHtml(h.variantName || "")}</span>
+                  <span>${formatDate(h.ts)}</span>
+                </div>
+                <div class="history-sets">${escapeHtml(setStr)} ${totalReps}</div>
+              </div>
+            `;
+          }).join("");
+
+      return `
+        ${warmupHtml}
+        <div class="ex-container">
+          <!-- 1. 顶部动作提醒 -->
+          <div class="card">
+            <div class="card-label">
+              <span>1. 动作提醒与要求</span>
+              <span style="color:var(--amber);">${escapeHtml(ex.gear)}</span>
+            </div>
+            <h2 class="ex-header-title">${escapeHtml(displayName)}</h2>
+            <div class="badge-row">${targetBadges}</div>
+            <div class="cues-text">${escapeHtml(ex.cues + benchWeekNote)}</div>
+          </div>
+
+          <!-- 2. 中段个人笔记 -->
+          <div class="card">
+            <div class="card-label">
+              <span>2. 个人笔记（跨周/跨日永久同步）</span>
+              <span>自动保存</span>
+            </div>
+            <textarea class="note-textarea"
+              placeholder="记录椅子档位、握距细节、肌肉感受或对自己的提醒..."
+              oninput="onNoteInput('${ex.id}', this.value)">${escapeHtml(state.notes[ex.id] || "")}</textarea>
+            <div class="note-hint">此动作再次出现时会自动带出这里的全部笔记。</div>
+          </div>
+
+          <!-- 3. 重量次数记录 -->
+          <div class="card">
+            <div class="card-label">
+              <span>3. 重量与次数记录（点击 ✓ 启动 ${formatRestText(ex.restSec)} 倒计时）</span>
+              <div class="sets-header-controls">
+                <button class="btn btn-sm" onclick="modifySetCount('${ex.id}', -1)">-1组</button>
+                <button class="btn btn-sm" onclick="modifySetCount('${ex.id}', 1)">+1组</button>
+              </div>
+            </div>
+            <div class="sets-table">${setsRowsHtml}</div>
+          </div>
+
+          <!-- 4. 判定条件与自动迭代 -->
+          <div class="card">
+            <div class="card-label"><span>4. 下次重量判定条件</span></div>
+            <div class="rule-text">${escapeHtml(ex.rule)}</div>
+            <div id="prog-dynamic-${ex.id}">${initialProgDynamicHtml}</div>
+          </div>
+
+          <!-- 5. 底部历史记录 -->
+          <div class="card">
+            <button class="history-toggle" onclick="toggleHistory('${ex.id}')">
+              <span>5. 历史训练记录（共 ${histList.length} 次）</span>
+              <span>${isHistOpen ? "收起 ▲" : "展开 ▼"}</span>
+            </button>
+            ${isHistOpen ? `<div class="history-list">${histItemsHtml}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFinishPage() {
+      const session = state.activeSession;
+      const day = getDayConfig(session.dayId);
+      const w = session.week;
+
+      let totalSets = 0;
+      let doneSets = 0;
+      const upgrades = [];
+
+      const rowsHtml = day.items.map(item => {
+        const ex = EXERCISES[item.exId];
+        const exDraft = session.exercises[item.exId];
+        const cnt = exDraft.sets.length;
+        const done = exDraft.sets.filter(s => s.done).length;
+        totalSets += cnt;
+        doneSets += done;
+
+        if (ex.engine === "double") {
+          const res = checkUpgradeTriggered(ex, exDraft);
+          if (res.triggered && exDraft.upgradeEnabled) {
+            upgrades.push({
+              name: getExerciseDisplayName(ex.id, w),
+              from: exDraft.sets[0].weight || "原重",
+              to: res.targetWeight
+            });
+          }
+        }
+
+        return `
+          <div class="finish-row">
+            <span>${escapeHtml(getExerciseDisplayName(ex.id, w))}</span>
+            <span style="color:${done === cnt ? "var(--primary)" : "var(--text-muted)"}; font-weight:700;">
+              ${done} / ${cnt} 组 ✓
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      const upgradeSummaryHtml = upgrades.length === 0
+        ? `<div style="font-size:13px; color:var(--text-muted);">本次暂无触发自动升重的动作（继续保持原重量推进次数即可）。</div>`
+        : upgrades.map(u => `
+            <div class="finish-row" style="border-color:rgba(16,185,129,0.45); background:var(--primary-bg);">
+              <span>🔼 ${escapeHtml(u.name)}</span>
+              <strong style="color:#6ee7b7;">${escapeHtml(u.from)}kg ➔ ${escapeHtml(u.to)}kg</strong>
+            </div>
+          `).join("");
+
+      return `
+        <div class="ex-container">
+          <div class="card">
+            <div class="card-label"><span>今日训练总览</span><span>第 ${w} 周 · ${day.tag}</span></div>
+            <h2 class="ex-header-title">准备保存并结束训练</h2>
+            <div style="font-size:13.5px; color:var(--text-muted);">
+              已完成组数：<strong>${doneSets} / ${totalSets}</strong> 组（未点✓但填了有效次数的组也会一并保存）
+            </div>
+            <div class="finish-summary-list">${rowsHtml}</div>
+          </div>
+
+          <div class="card">
+            <div class="card-label"><span>自动重量迭代确认</span></div>
+            <div class="finish-summary-list">${upgradeSummaryHtml}</div>
+          </div>
+
+          <button class="btn btn-primary btn-block" style="padding:15px; font-size:16px;" onclick="finishWorkout()">
+            保存全部训练记录并退出到主页
+          </button>
+          <button class="btn btn-danger btn-block" onclick="discardSession()">
+            放弃本次草稿（不保存记录）
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 10. 启动与 Service Worker 注册
+    // =========================================================
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    render();
+    if (state.timer) {
+      ensureTimerLoop();
+      updateTimerDOM();
+    }
+  </script>
+</body>
+</html>
