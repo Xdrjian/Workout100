@@ -1042,9 +1042,6 @@
       }
     ];
 
-    // =========================================================
-    // 状态管理：防旧标签页覆盖锁 + 自动同步合并 + 本地文件导出
-    // =========================================================
     const STORAGE_KEY = "fitx_100kg_v2_state";
     const BACKUP_KEY = "fitx_100kg_v2_autobackup";
 
@@ -1053,9 +1050,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return null;
         return JSON.parse(raw);
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function normalizeState(parsed) {
@@ -1106,15 +1101,12 @@
         state.history = mergeHistories(disk.history, state.history);
         state.weekCompleted = Object.assign({}, disk.weekCompleted, state.weekCompleted);
         state.progression = Object.assign({}, disk.progression, state.progression);
-        // 保留硬盘上更新的笔记（除非当前页面刚手动改过某个动作笔记）
         const mergedNotes = Object.assign({}, disk.notes);
         ui.touchedNotes.forEach(exId => {
           if (state.notes[exId] !== undefined) mergedNotes[exId] = state.notes[exId];
         });
         state.notes = mergedNotes;
-        if (!state.activeSession && disk.activeSession) {
-          state.activeSession = disk.activeSession;
-        }
+        if (!state.activeSession && disk.activeSession) state.activeSession = disk.activeSession;
         if (forceRender) render();
         return true;
       }
@@ -1125,7 +1117,6 @@
       try {
         const diskRaw = readDiskState();
         if (diskRaw && (diskRaw._rev || 0) > state._rev) {
-          // 核心防丢锁：若另一个页面/PWA在当前标签打开后存过更新的数据，先合并硬盘数据再递增版本号，绝不覆写清空！
           const disk = normalizeState(diskRaw);
           state.history = mergeHistories(disk.history, state.history);
           state.weekCompleted = Object.assign({}, disk.weekCompleted, state.weekCompleted);
@@ -1146,14 +1137,8 @@
       }
     }
 
-    // 多标签页/切回前台时自动热同步
-    window.addEventListener("storage", e => {
-      if (e.key === STORAGE_KEY) syncFromDiskIfNewer(true);
-    });
-    window.addEventListener("pageshow", () => {
-      syncFromDiskIfNewer(true);
-      checkOfflineReady();
-    });
+    window.addEventListener("storage", e => { if (e.key === STORAGE_KEY) syncFromDiskIfNewer(true); });
+    window.addEventListener("pageshow", () => { syncFromDiskIfNewer(true); checkOfflineReady(); });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         syncFromDiskIfNewer(true);
@@ -1162,45 +1147,68 @@
       }
     });
 
-    // =========================================================
-    // 离线状态检测
-    // =========================================================
     async function checkOfflineReady() {
+      const el = document.getElementById("offline-status-bar");
       try {
         if (!("serviceWorker" in navigator) || !("caches" in window)) {
           ui.offlineReady = false;
-          updateOfflineBadgeDOM();
+          if (el) {
+            el.className = "offline-status-bar pending";
+            el.innerHTML = `<span>🔴 当前环境不支持离线缓存（请用Chrome浏览器打开）</span>`;
+          }
           return;
         }
+        const reg = await navigator.serviceWorker.getRegistration("./");
         const hasController = !!navigator.serviceWorker.controller;
         const cachedPage = await caches.match("./index.html", { ignoreSearch: true })
           || await caches.match("./", { ignoreSearch: true });
         ui.offlineReady = !!(hasController && cachedPage);
+        if (el) {
+          if (ui.offlineReady) {
+            el.className = "offline-status-bar ready";
+            el.innerHTML = `<span>🟢 离线缓存已就绪（可完全断网秒开）</span><span>安全</span>`;
+          } else {
+            const reason = !reg ? "SW未注册" : (!hasController ? "SW未接管" : "页面未入缓存");
+            el.className = "offline-status-bar pending";
+            el.innerHTML = `<span>🟡 离线未激活（${reason}）</span><button class="btn btn-amber btn-sm" onclick="activateOfflineNow()">强制激活</button>`;
+          }
+        }
       } catch (e) {
-        ui.offlineReady = false;
+        if (el) {
+          el.className = "offline-status-bar pending";
+          el.innerHTML = `<span>🔴 离线检测报错：${escapeHtml(e.message)}</span>`;
+        }
       }
-      updateOfflineBadgeDOM();
     }
 
-    function updateOfflineBadgeDOM() {
+    window.activateOfflineNow = async function() {
       const el = document.getElementById("offline-status-bar");
-      if (!el) return;
-      if (ui.offlineReady) {
-        el.className = "offline-status-bar ready";
-        el.innerHTML = `<span>🟢 离线缓存已就绪（可完全断网秒开）</span><span>安全</span>`;
-      } else {
-        el.className = "offline-status-bar pending";
-        el.innerHTML = `<span>🟡 离线缓存未激活（建议刷新一次）</span><button class="btn btn-amber btn-sm" onclick="activateOfflineNow()">刷新激活</button>`;
+      if (el) el.innerHTML = `<span>⏳ 正在强制拉取 sw.js 并写入离线缓存...</span>`;
+      try {
+        const reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+        await reg.update();
+        const cache = await caches.open("fitx-100kg-v3-cache");
+        await Promise.allSettled(
+          ["./", "./index.html", "./manifest.json", "./icon.svg"].map(u =>
+            fetch(u, { cache: "reload" }).then(r => { if (r && r.ok) return cache.put(u, r); })
+          )
+        );
+        const sw = reg.installing || reg.waiting;
+        if (sw) {
+          await new Promise(resolve => {
+            sw.addEventListener("statechange", () => {
+              if (sw.state === "activated") resolve();
+            });
+            setTimeout(resolve, 2500);
+          });
+        }
+        window.location.reload();
+      } catch (e) {
+        alert("激活失败：" + e.message);
+        checkOfflineReady();
       }
-    }
-
-    window.activateOfflineNow = function() {
-      window.location.reload();
     };
 
-    // =========================================================
-    // 音频与震动提醒
-    // =========================================================
     let audioCtx = null;
     function unlockAudio() {
       try {
@@ -1242,41 +1250,23 @@
       } catch (e) {}
     }
 
-    // =========================================================
-    // 工具函数
-    // =========================================================
     function formatSec(sec) {
       const s = Math.max(0, Math.ceil(sec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
     }
-
     function formatRestText(sec) {
-      const m = Math.floor(sec / 60);
-      const r = sec % 60;
+      const m = Math.floor(sec / 60), r = sec % 60;
       return r === 0 ? `${m}分钟` : `${m}分${r}秒`;
     }
-
     function formatDate(ts) {
       const d = new Date(ts);
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      const hh = String(d.getHours()).padStart(2, "0");
-      const min = String(d.getMinutes()).padStart(2, "0");
-      return `${d.getFullYear()}-${mm}-${dd} ${hh}:${min}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
-
     function getDayConfig(dayId) { return DAYS.find(d => d.dayId === dayId); }
-    function getLastHistory(exId) {
-      const list = state.history[exId] || [];
-      return list.length > 0 ? list[0] : null;
-    }
-
+    function getLastHistory(exId) { const l = state.history[exId] || []; return l.length > 0 ? l[0] : null; }
     function getExerciseDisplayName(exId, week) {
-      const ex = EXERCISES[exId];
-      if (exId === "bench_pause") return BENCH_SCHEDULE[week]?.bench_pause?.variant || ex.name;
-      return ex.name;
+      if (exId === "bench_pause") return BENCH_SCHEDULE[week]?.bench_pause?.variant || EXERCISES[exId].name;
+      return EXERCISES[exId].name;
     }
 
     function getInitialExerciseDraft(item, week) {
@@ -1288,40 +1278,24 @@
 
       if (ex.engine === "bench") {
         const plan = BENCH_SCHEDULE[week][ex.id];
-        for (let i = 0; i < plan.sets; i++) {
-          sets.push({ weight: String(plan.weight), reps: String(plan.reps), done: false });
-        }
+        for (let i = 0; i < plan.sets; i++) sets.push({ weight: String(plan.weight), reps: String(plan.reps), done: false });
         return { sets, upgradeEnabled: false, customNextWeight: null };
       }
-
       if (ex.engine === "pullup") {
         for (let i = 0; i < setCount; i++) {
           const prevSet = last?.sets?.[i];
-          sets.push({
-            weight: prevSet?.weight !== undefined ? String(prevSet.weight) : "0",
-            reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "",
-            done: false
-          });
+          sets.push({ weight: prevSet?.weight !== undefined ? String(prevSet.weight) : "0", reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "", done: false });
         }
         return { sets, upgradeEnabled: false, customNextWeight: null };
       }
-
       let defaultWeight = "";
-      if (prog && prog.nextWeight !== undefined && prog.nextWeight !== null) {
-        defaultWeight = String(prog.nextWeight);
-      } else if (last && last.sets && last.sets[0] && last.sets[0].weight !== "") {
-        defaultWeight = String(last.sets[0].weight);
-      } else if (ex.isBodyweight) {
-        defaultWeight = "0";
-      }
+      if (prog && prog.nextWeight !== undefined && prog.nextWeight !== null) defaultWeight = String(prog.nextWeight);
+      else if (last?.sets?.[0]?.weight !== undefined && last.sets[0].weight !== "") defaultWeight = String(last.sets[0].weight);
+      else if (ex.isBodyweight) defaultWeight = "0";
 
       for (let i = 0; i < setCount; i++) {
         const prevSet = last?.sets?.[i];
-        sets.push({
-          weight: defaultWeight,
-          reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "",
-          done: false
-        });
+        sets.push({ weight: defaultWeight, reps: prevSet?.reps !== undefined ? String(prevSet.reps) : "", done: false });
       }
       return { sets, upgradeEnabled: true, customNextWeight: null };
     }
@@ -1331,17 +1305,8 @@
       const day = getDayConfig(dayId);
       const week = state.currentWeek;
       const exercisesDraft = {};
-      day.items.forEach(item => {
-        exercisesDraft[item.exId] = getInitialExerciseDraft(item, week);
-      });
-      state.activeSession = {
-        week,
-        dayId,
-        startedAt: Date.now(),
-        warmupDone: false,
-        currentTab: 0,
-        exercises: exercisesDraft
-      };
+      day.items.forEach(item => { exercisesDraft[item.exId] = getInitialExerciseDraft(item, week); });
+      state.activeSession = { week, dayId, startedAt: Date.now(), warmupDone: false, currentTab: 0, exercises: exercisesDraft };
       ui.previewDayId = null;
       ui.warmupExpanded = true;
       ui.view = "workout";
@@ -1350,9 +1315,6 @@
       window.scrollTo(0, 0);
     };
 
-    // =========================================================
-    // 倒计时
-    // =========================================================
     let timerInterval = null;
     function startTimer(seconds, exName) {
       unlockAudio();
@@ -1416,14 +1378,10 @@
       }
     }
 
-    // =========================================================
-    // 自动重量迭代
-    // =========================================================
     function checkUpgradeTriggered(ex, exDraft) {
       if (ex.engine !== "double" || !exDraft?.sets?.[0]) return { triggered: false };
       const s0 = exDraft.sets[0];
-      const repsVal = parseFloat(s0.reps);
-      const weightVal = parseFloat(s0.weight);
+      const repsVal = parseFloat(s0.reps), weightVal = parseFloat(s0.weight);
       if (isNaN(repsVal) || repsVal < ex.repMax) return { triggered: false };
       if (ex.isBodyweight && (isNaN(weightVal) || weightVal === 0) && ex.defaultStep === 0) return { triggered: false };
       const baseW = isNaN(weightVal) ? 0 : weightVal;
@@ -1436,29 +1394,23 @@
     function updateProgressionUI(exId) {
       const session = state.activeSession;
       if (!session) return;
-      const ex = EXERCISES[exId];
-      const exDraft = session.exercises[exId];
+      const ex = EXERCISES[exId], exDraft = session.exercises[exId];
       const box = document.getElementById(`prog-dynamic-${exId}`);
       if (!box) return;
       if (ex.engine === "double") {
         const res = checkUpgradeTriggered(ex, exDraft);
-        if (res.triggered) {
-          box.innerHTML = `
-            <div class="auto-upgrade-box">
-              <div class="auto-upgrade-title">🎉 触发升重条件！（第1组已达 ${ex.repMax} 次上限）</div>
-              <div class="auto-upgrade-row">
-                <input type="checkbox" id="chk-up-${exId}" ${exDraft.upgradeEnabled ? "checked" : ""}
-                  onchange="toggleUpgrade('${exId}', this.checked)" />
-                <label for="chk-up-${exId}">完成训练后，下次默认重量自动升至</label>
-                <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input"
-                  value="${escapeAttr(res.targetWeight)}"
-                  oninput="setCustomNextWeight('${exId}', this.value)" />
-                <span>kg</span>
-              </div>
-            </div>`;
-        } else {
-          box.innerHTML = "";
-        }
+        box.innerHTML = res.triggered ? `
+          <div class="auto-upgrade-box">
+            <div class="auto-upgrade-title">🎉 触发升重条件！（第1组已达 ${ex.repMax} 次上限）</div>
+            <div class="auto-upgrade-row">
+              <input type="checkbox" id="chk-up-${exId}" ${exDraft.upgradeEnabled ? "checked" : ""}
+                onchange="toggleUpgrade('${exId}', this.checked)" />
+              <label for="chk-up-${exId}">完成训练后，下次默认重量自动升至</label>
+              <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input"
+                value="${escapeAttr(res.targetWeight)}" oninput="setCustomNextWeight('${exId}', this.value)" />
+              <span>kg</span>
+            </div>
+          </div>` : "";
       } else if (ex.engine === "pullup") {
         const total = exDraft.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
         const last = getLastHistory(exId);
@@ -1493,9 +1445,7 @@
     window.toggleSetDone = function(exId, setIdx) {
       const session = state.activeSession;
       if (!session) return;
-      const ex = EXERCISES[exId];
-      const exDraft = session.exercises[exId];
-      const s = exDraft.sets[setIdx];
+      const ex = EXERCISES[exId], exDraft = session.exercises[exId], s = exDraft.sets[setIdx];
       s.done = !s.done;
       if (s.done) startTimer(ex.restSec, getExerciseDisplayName(exId, session.week));
       saveState();
@@ -1519,9 +1469,7 @@
         const span = document.createElement("span");
         span.className = "tab-dot";
         tabEl.prepend(span);
-      } else if (!allDone && dot) {
-        dot.remove();
-      }
+      } else if (!allDone && dot) dot.remove();
     }
 
     window.modifySetCount = function(exId, delta) {
@@ -1532,52 +1480,26 @@
       if (delta > 0) {
         const lastRow = sets[sets.length - 1];
         sets.push({ weight: lastRow ? lastRow.weight : "", reps: lastRow ? lastRow.reps : "", done: false });
-      } else {
-        sets.pop();
-      }
+      } else sets.pop();
       saveState();
       render();
     };
-
-    window.onNoteInput = function(exId, val) {
-      ui.touchedNotes.add(exId);
-      state.notes[exId] = val;
-      saveState();
-    };
-    window.toggleHistory = function(exId) {
-      ui.historyExpanded[exId] = !ui.historyExpanded[exId];
-      render();
-    };
+    window.onNoteInput = function(exId, val) { ui.touchedNotes.add(exId); state.notes[exId] = val; saveState(); };
+    window.toggleHistory = function(exId) { ui.historyExpanded[exId] = !ui.historyExpanded[exId]; render(); };
 
     window.finishWorkout = function() {
       const session = state.activeSession;
       if (!session) return;
-      const day = getDayConfig(session.dayId);
-      const now = Date.now();
-
+      const day = getDayConfig(session.dayId), now = Date.now();
       day.items.forEach(item => {
-        const exId = item.exId;
-        const ex = EXERCISES[exId];
-        const exDraft = session.exercises[exId];
+        const exId = item.exId, ex = EXERCISES[exId], exDraft = session.exercises[exId];
         const loggedSets = exDraft.sets
           .filter(s => s.done || (s.reps !== "" && parseFloat(s.reps) > 0))
-          .map(s => ({
-            weight: s.weight === "" ? "0" : String(s.weight),
-            reps: s.reps === "" ? "0" : String(s.reps)
-          }));
-
+          .map(s => ({ weight: s.weight === "" ? "0" : String(s.weight), reps: s.reps === "" ? "0" : String(s.reps) }));
         if (loggedSets.length > 0) {
           if (!state.history[exId]) state.history[exId] = [];
-          state.history[exId].unshift({
-            ts: now,
-            week: session.week,
-            dayId: session.dayId,
-            dayTag: day.tag,
-            variantName: getExerciseDisplayName(exId, session.week),
-            sets: loggedSets
-          });
+          state.history[exId].unshift({ ts: now, week: session.week, dayId: session.dayId, dayTag: day.tag, variantName: getExerciseDisplayName(exId, session.week), sets: loggedSets });
         }
-
         if (ex.engine === "double") {
           const res = checkUpgradeTriggered(ex, exDraft);
           if (res.triggered && exDraft.upgradeEnabled) {
@@ -1589,7 +1511,6 @@
           }
         }
       });
-
       if (!state.weekCompleted[session.week]) state.weekCompleted[session.week] = {};
       state.weekCompleted[session.week][session.dayId] = now;
       state.activeSession = null;
@@ -1635,7 +1556,6 @@
       saveState();
       render();
     };
-
     window.openBackupModal = function() { ui.backupModalOpen = true; render(); };
     window.closeBackupModal = function() { ui.backupModalOpen = false; render(); };
 
@@ -1644,15 +1564,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
       a.href = url;
-      a.download = `fitx-100kg-backup-${stamp}.json`;
+      a.download = `fitx-100kg-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     };
-
     window.uploadBackupFile = function(input) {
       const file = input.files?.[0];
       if (!file) return;
@@ -1664,24 +1582,18 @@
       };
       reader.readAsText(file);
     };
-
     window.copyBackupJSON = function() {
-      const txt = JSON.stringify(state);
-      navigator.clipboard?.writeText(txt).then(
+      navigator.clipboard?.writeText(JSON.stringify(state)).then(
         () => alert("备份JSON已复制到剪贴板！"),
-        () => alert("自动复制失败，请点击下方下载文件或手动复制。")
+        () => alert("自动复制失败，请点击下载文件或手动复制。")
       );
     };
-
     window.importBackupJSON = function() {
       const el = document.getElementById("import-json-area");
       if (!el) return;
       try {
         const parsed = JSON.parse(el.value.trim());
-        if (!parsed || typeof parsed !== "object" || !parsed.history) {
-          alert("JSON 格式无效，请检查。");
-          return;
-        }
+        if (!parsed || typeof parsed !== "object" || !parsed.history) { alert("JSON 格式无效。"); return; }
         state = normalizeState(parsed);
         state._rev = Math.max(state._rev || 1, (readDiskState()?._rev || 0) + 1);
         state._updatedAt = Date.now();
@@ -1689,9 +1601,7 @@
         ui.backupModalOpen = false;
         alert("数据恢复成功！");
         render();
-      } catch (e) {
-        alert("解析失败：" + e.message);
-      }
+      } catch (e) { alert("解析失败：" + e.message); }
     };
 
     function escapeHtml(str) {
@@ -1706,16 +1616,12 @@
         updateTimerDOM();
       } else {
         root.innerHTML = renderHomeView();
-        updateOfflineBadgeDOM();
+        checkOfflineReady();
       }
     }
 
     function renderHomeView() {
-      const w = state.currentWeek;
-      const bp = BENCH_SCHEDULE[w];
-      const completedMap = state.weekCompleted[w] || {};
-      const doneCount = Object.keys(completedMap).length;
-
+      const w = state.currentWeek, bp = BENCH_SCHEDULE[w], completedMap = state.weekCompleted[w] || {}, doneCount = Object.keys(completedMap).length;
       let activeBannerHtml = "";
       if (state.activeSession) {
         const actDay = getDayConfig(state.activeSession.dayId);
@@ -1728,20 +1634,13 @@
             <button class="btn btn-primary btn-sm" onclick="resumeActiveWorkout()">继续训练</button>
           </div>`;
       }
-
-      const weekPillsHtml = [1, 2, 3, 4, 5, 6, 7, 8]
-        .map(num => `<div class="week-pill ${num === w ? "active" : ""}" onclick="selectWeek(${num})">W${num}</div>`)
-        .join("");
-
+      const weekPillsHtml = [1, 2, 3, 4, 5, 6, 7, 8].map(num => `<div class="week-pill ${num === w ? "active" : ""}" onclick="selectWeek(${num})">W${num}</div>`).join("");
       const daysHtml = DAYS.map(day => {
         const isDone = !!completedMap[day.dayId];
         return `
           <div class="day-card ${isDone ? "completed" : ""}" onclick="openDayPreview('${day.dayId}')">
             <div>
-              <div class="day-title-row">
-                <span class="day-tag">${day.tag}</span>
-                <span class="day-name">${escapeHtml(day.name)}</span>
-              </div>
+              <div class="day-title-row"><span class="day-tag">${day.tag}</span><span class="day-name">${escapeHtml(day.name)}</span></div>
               <div class="day-desc">${escapeHtml(day.desc)}</div>
             </div>
             <div class="day-status ${isDone ? "done" : ""}">${isDone ? "✓ 已完成" : "开始 ›"}</div>
@@ -1752,24 +1651,17 @@
       if (ui.previewDayId) {
         const day = getDayConfig(ui.previewDayId);
         const listHtml = day.items.map((item, idx) => {
-          const ex = EXERCISES[item.exId];
-          const name = getExerciseDisplayName(ex.id, w);
+          const ex = EXERCISES[item.exId], name = getExerciseDisplayName(ex.id, w);
           let meta = "";
-          if (ex.engine === "bench") {
-            const p = BENCH_SCHEDULE[w][ex.id];
-            meta = `${p.weight}kg · ${p.sets}×${p.reps}`;
-          } else if (ex.engine === "pullup") {
-            meta = `自重 · ${ex.sets}组 (留1-2余力)`;
-          } else {
-            const setsCount = item.setsOverride || ex.sets;
-            const progW = state.progression[ex.id]?.nextWeight;
-            const lastW = getLastHistory(ex.id)?.sets?.[0]?.weight;
+          if (ex.engine === "bench") { const p = BENCH_SCHEDULE[w][ex.id]; meta = `${p.weight}kg · ${p.sets}×${p.reps}`; }
+          else if (ex.engine === "pullup") meta = `自重 · ${ex.sets}组 (留1-2余力)`;
+          else {
+            const setsCount = item.setsOverride || ex.sets, progW = state.progression[ex.id]?.nextWeight, lastW = getLastHistory(ex.id)?.sets?.[0]?.weight;
             const showW = progW !== undefined ? `${progW}kg` : (lastW ? `${lastW}kg` : "待定");
             meta = `${showW} · ${setsCount}×${ex.repMin}-${ex.repMax}`;
           }
           return `<div class="preview-ex-item"><span>${idx + 1}. ${escapeHtml(name)}</span><span class="preview-ex-meta">${escapeHtml(meta)}</span></div>`;
         }).join("");
-
         previewModalHtml = `
           <div class="modal-backdrop" onclick="if(event.target===this) closeDayPreview()">
             <div class="modal-card">
@@ -1791,9 +1683,7 @@
           <div class="modal-backdrop" onclick="if(event.target===this) closeBackupModal()">
             <div class="modal-card">
               <h3 class="modal-title">数据备份与恢复</h3>
-              <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
-                建议每周练完点一次“下载备份文件”直接存进手机本地文件夹，永久防丢。
-              </p>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">建议每周练完点一次“下载备份文件”直接存进手机本地文件夹，永久防丢。</p>
               <div style="display:flex; gap:8px; margin-bottom:10px;">
                 <button class="btn btn-primary btn-sm" style="flex:1;" onclick="downloadBackupFile()">下载备份文件 (.json)</button>
                 <button class="btn btn-sm" style="flex:1;" onclick="copyBackupJSON()">复制JSON文本</button>
@@ -1813,19 +1703,12 @@
 
       return `
         <div class="home-header">
-          <div class="app-title">
-            <span>100kg 专属周期训练</span>
-            <button class="btn btn-sm" onclick="openBackupModal()">备份/恢复</button>
-          </div>
+          <div class="app-title"><span>100kg 专属周期训练</span><button class="btn btn-sm" onclick="openBackupModal()">备份/恢复</button></div>
           <p class="app-subtitle">8周 V2.0 计划 · 防覆盖数据锁已启用</p>
           <div id="offline-status-bar" class="offline-status-bar">正在检测离线缓存...</div>
         </div>
-
         <div class="week-selector-card">
-          <div class="week-header">
-            <span class="week-label">当前训练周次（手动切换容错）</span>
-            <span class="week-badge">第 ${w} 周 · 本周已练 ${doneCount}/5</span>
-          </div>
+          <div class="week-header"><span class="week-label">当前训练周次（手动切换容错）</span><span class="week-badge">第 ${w} 周 · 本周已练 ${doneCount}/5</span></div>
           <div class="week-pills">${weekPillsHtml}</div>
           <div class="week-bench-summary">
             <span>平板：<strong>${bp.bench_flat.weight}kg ${bp.bench_flat.sets}×${bp.bench_flat.reps}</strong></span>
@@ -1833,49 +1716,26 @@
             <span>窄握：<strong>${bp.bench_close.weight}kg ${bp.bench_close.sets}×${bp.bench_close.reps}</strong></span>
           </div>
         </div>
-
         ${activeBannerHtml}
         <div class="day-list">${daysHtml}</div>
-
-        <div class="home-footer">
-          <span>FitX 离线安全版 v3</span>
-          <span>数据仅存本地</span>
-        </div>
-
+        <div class="home-footer"><span>FitX 离线安全版 v3.1</span><span>数据仅存本地</span></div>
         ${previewModalHtml}
-        ${backupModalHtml}
-      `;
+        ${backupModalHtml}`;
     }
 
     function renderWorkoutView() {
-      const session = state.activeSession;
-      const day = getDayConfig(session.dayId);
-      const w = session.week;
-      const totalTabs = day.items.length;
-      const curTab = Math.min(session.currentTab, totalTabs);
-
+      const session = state.activeSession, day = getDayConfig(session.dayId), w = session.week, totalTabs = day.items.length, curTab = Math.min(session.currentTab, totalTabs);
       const tabsHtml = day.items.map((item, idx) => {
-        const exDraft = session.exercises[item.exId];
-        const allDone = exDraft.sets.every(s => s.done);
+        const allDone = session.exercises[item.exId].sets.every(s => s.done);
         const shortName = getExerciseDisplayName(item.exId, w).replace(/（.*?）|\(.*?\)/g, "");
-        return `
-          <button id="ex-tab-${idx}" class="ex-tab ${curTab === idx ? "active" : ""} ${allDone ? "all-done" : ""}" onclick="switchTab(${idx})">
-            ${allDone ? '<span class="tab-dot"></span>' : ""}
-            <span>${idx + 1}. ${escapeHtml(shortName)}</span>
-          </button>`;
+        return `<button id="ex-tab-${idx}" class="ex-tab ${curTab === idx ? "active" : ""} ${allDone ? "all-done" : ""}" onclick="switchTab(${idx})">${allDone ? '<span class="tab-dot"></span>' : ""}<span>${idx + 1}. ${escapeHtml(shortName)}</span></button>`;
       }).join("");
-
       const finishTabHtml = `<button class="ex-tab finish-tab ${curTab === totalTabs ? "active" : ""}" onclick="switchTab(${totalTabs})">✓ 完成训练</button>`;
-
-      let mainContentHtml = "";
-      let nextBtnHtml = "";
+      let mainContentHtml = "", nextBtnHtml = "";
       if (curTab < totalTabs) {
         mainContentHtml = renderExercisePage(day.items[curTab], curTab === 0);
-        const nextLabel = curTab === totalTabs - 1 ? "前往：完成训练 ›" : "下一个动作 ›";
-        nextBtnHtml = `<div class="next-btn-wrap"><button class="btn btn-primary next-btn" onclick="switchTab(${curTab + 1})">${nextLabel}</button></div>`;
-      } else {
-        mainContentHtml = renderFinishPage();
-      }
+        nextBtnHtml = `<div class="next-btn-wrap"><button class="btn btn-primary next-btn" onclick="switchTab(${curTab + 1})">${curTab === totalTabs - 1 ? "前往：完成训练 ›" : "下一个动作 ›"}</button></div>`;
+      } else mainContentHtml = renderFinishPage();
 
       return `
         <div class="workout-topbar">
@@ -1887,26 +1747,14 @@
           <div class="ex-tabs">${tabsHtml}${finishTabHtml}</div>
         </div>
         ${mainContentHtml}
-        <div class="bottom-dock">
-          <div class="bottom-dock-inner">
-            <div id="timer-slot"></div>
-            ${nextBtnHtml}
-          </div>
-        </div>`;
+        <div class="bottom-dock"><div class="bottom-dock-inner"><div id="timer-slot"></div>${nextBtnHtml}</div></div>`;
     }
 
     function renderExercisePage(item, isFirstExercise) {
-      const session = state.activeSession;
-      const day = getDayConfig(session.dayId);
-      const w = session.week;
-      const ex = EXERCISES[item.exId];
-      const exDraft = session.exercises[item.exId];
-      const displayName = getExerciseDisplayName(ex.id, w);
-      const last = getLastHistory(ex.id);
-
+      const session = state.activeSession, day = getDayConfig(session.dayId), w = session.week, ex = EXERCISES[item.exId], exDraft = session.exercises[item.exId];
+      const displayName = getExerciseDisplayName(ex.id, w), last = getLastHistory(ex.id);
       let warmupHtml = "";
       if (isFirstExercise && day.warmups?.length > 0) {
-        const listItems = day.warmups.map(txt => `<li>${escapeHtml(txt)}</li>`).join("");
         warmupHtml = `
           <div class="warmup-box">
             <div class="warmup-header" onclick="toggleWarmup()">
@@ -1915,7 +1763,7 @@
             </div>
             ${ui.warmupExpanded ? `
               <div class="warmup-body">
-                <ul>${listItems}</ul>
+                <ul>${day.warmups.map(txt => `<li>${escapeHtml(txt)}</li>`).join("")}</ul>
                 <button class="btn ${session.warmupDone ? "" : "btn-amber"} btn-sm btn-block" onclick="markWarmupDone()">
                   ${session.warmupDone ? "已完成热身 ✓（点击撤销）" : "标记：已完成全部热身"}
                 </button>
@@ -1923,41 +1771,29 @@
           </div>`;
       }
 
-      let targetBadges = "";
-      let benchWeekNote = "";
+      let targetBadges = "", benchWeekNote = "";
       if (ex.engine === "bench") {
         const bp = BENCH_SCHEDULE[w][ex.id];
-        targetBadges = `
-          <span class="badge badge-amber">W${w}处方：${bp.weight}kg × ${bp.sets}组 × ${bp.reps}次</span>
-          <span class="badge badge-blue">目标 RPE ${bp.rpe}</span>
-          <span class="badge">休 ${formatRestText(ex.restSec)}</span>`;
+        targetBadges = `<span class="badge badge-amber">W${w}处方：${bp.weight}kg × ${bp.sets}组 × ${bp.reps}次</span><span class="badge badge-blue">目标 RPE ${bp.rpe}</span><span class="badge">休 ${formatRestText(ex.restSec)}</span>`;
         benchWeekNote = `\n• 本周执行重点：${bp.note}`;
       } else if (ex.engine === "pullup") {
         targetBadges = `<span class="badge badge-blue">${exDraft.sets.length}组 · 每组留1-2余力</span><span class="badge">休 ${formatRestText(ex.restSec)}</span>`;
       } else {
-        targetBadges = `
-          <span class="badge badge-green">${exDraft.sets.length}组 × ${ex.repMin}-${ex.repMax}次</span>
-          <span class="badge badge-blue">目标 RPE ${ex.rpe}</span>
-          <span class="badge">休 ${formatRestText(ex.restSec)}</span>`;
+        targetBadges = `<span class="badge badge-green">${exDraft.sets.length}组 × ${ex.repMin}-${ex.repMax}次</span><span class="badge badge-blue">目标 RPE ${ex.rpe}</span><span class="badge">休 ${formatRestText(ex.restSec)}</span>`;
       }
 
       const weightLabel = ex.isBodyweight ? "附加负重(kg)" : "重量(kg)";
       const setsRowsHtml = exDraft.sets.map((s, idx) => {
         const prevS = last?.sets?.[idx];
-        const prevText = prevS ? `上次 ${prevS.weight}×${prevS.reps}` : "首次记录";
         return `
           <div id="set-row-${ex.id}-${idx}" class="set-row ${s.done ? "done" : ""}">
-            <div class="set-num">第${idx + 1}组<span class="set-prev">${escapeHtml(prevText)}</span></div>
-            <div class="input-wrap">
-              <label>${weightLabel}</label>
-              <input type="number" step="any" inputmode="decimal" class="num-input"
-                value="${escapeAttr(s.weight)}" placeholder="${ex.isBodyweight ? "0" : "kg"}"
+            <div class="set-num">第${idx + 1}组<span class="set-prev">${escapeHtml(prevS ? `上次 ${prevS.weight}×${prevS.reps}` : "首次记录")}</span></div>
+            <div class="input-wrap"><label>${weightLabel}</label>
+              <input type="number" step="any" inputmode="decimal" class="num-input" value="${escapeAttr(s.weight)}" placeholder="${ex.isBodyweight ? "0" : "kg"}"
                 onfocus="this.select()" oninput="onSetInput('${ex.id}', ${idx}, 'weight', this.value)" />
             </div>
-            <div class="input-wrap">
-              <label>次数</label>
-              <input type="number" step="1" inputmode="numeric" class="num-input"
-                value="${escapeAttr(s.reps)}" placeholder="${ex.engine === "double" ? `${ex.repMin}-${ex.repMax}` : "次"}"
+            <div class="input-wrap"><label>次数</label>
+              <input type="number" step="1" inputmode="numeric" class="num-input" value="${escapeAttr(s.reps)}" placeholder="${ex.engine === "double" ? `${ex.repMin}-${ex.repMax}` : "次"}"
                 onfocus="this.select()" oninput="onSetInput('${ex.id}', ${idx}, 'reps', this.value)" />
             </div>
             <button class="check-btn" onclick="toggleSetDone('${ex.id}', ${idx})" aria-label="完成该组">✓</button>
@@ -1972,11 +1808,9 @@
             <div class="auto-upgrade-box">
               <div class="auto-upgrade-title">🎉 触发升重条件！（第1组已达 ${ex.repMax} 次上限）</div>
               <div class="auto-upgrade-row">
-                <input type="checkbox" id="chk-up-${ex.id}" ${exDraft.upgradeEnabled ? "checked" : ""}
-                  onchange="toggleUpgrade('${ex.id}', this.checked)" />
+                <input type="checkbox" id="chk-up-${ex.id}" ${exDraft.upgradeEnabled ? "checked" : ""} onchange="toggleUpgrade('${ex.id}', this.checked)" />
                 <label for="chk-up-${ex.id}">完成训练后，下次默认重量自动升至</label>
-                <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input"
-                  value="${escapeAttr(res.targetWeight)}" oninput="setCustomNextWeight('${ex.id}', this.value)" />
+                <input type="number" step="any" inputmode="decimal" class="upgrade-weight-input" value="${escapeAttr(res.targetWeight)}" oninput="setCustomNextWeight('${ex.id}', this.value)" />
                 <span>kg</span>
               </div>
             </div>`;
@@ -1984,29 +1818,15 @@
       } else if (ex.engine === "pullup") {
         const total = exDraft.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
         const lastTotal = last ? last.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0) : null;
-        initialProgDynamicHtml = `
-          <div class="pullup-tracker">
-            <span>本次当前总计：<strong>${total} 次</strong></span>
-            <span>${lastTotal !== null ? `上次总计：${lastTotal} 次（目标 ≥ ${lastTotal + 1} 次）` : "首次记录：保持第1组不力竭"}</span>
-          </div>`;
+        initialProgDynamicHtml = `<div class="pullup-tracker"><span>本次当前总计：<strong>${total} 次</strong></span><span>${lastTotal !== null ? `上次总计：${lastTotal} 次（目标 ≥ ${lastTotal + 1} 次）` : "首次记录：保持第1组不力竭"}</span></div>`;
       }
 
-      const histList = state.history[ex.id] || [];
-      const isHistOpen = !!ui.historyExpanded[ex.id];
-      const histItemsHtml = histList.length === 0
-        ? `<div style="font-size:12.5px; color:var(--text-dim);">暂无历史完成记录。</div>`
+      const histList = state.history[ex.id] || [], isHistOpen = !!ui.historyExpanded[ex.id];
+      const histItemsHtml = histList.length === 0 ? `<div style="font-size:12.5px; color:var(--text-dim);">暂无历史完成记录。</div>`
         : histList.map(h => {
             const setStr = h.sets.map(st => `${st.weight}kg×${st.reps}`).join("  |  ");
-            const totalReps = ex.engine === "pullup"
-              ? `（共 ${h.sets.reduce((a, b) => a + (parseInt(b.reps, 10) || 0), 0)} 次）` : "";
-            return `
-              <div class="history-item">
-                <div class="history-meta">
-                  <span>第${h.week}周 · ${escapeHtml(h.dayTag)} · ${escapeHtml(h.variantName || "")}</span>
-                  <span>${formatDate(h.ts)}</span>
-                </div>
-                <div class="history-sets">${escapeHtml(setStr)} ${totalReps}</div>
-              </div>`;
+            const totalReps = ex.engine === "pullup" ? `（共 ${h.sets.reduce((a, b) => a + (parseInt(b.reps, 10) || 0), 0)} 次）` : "";
+            return `<div class="history-item"><div class="history-meta"><span>第${h.week}周 · ${escapeHtml(h.dayTag)} · ${escapeHtml(h.variantName || "")}</span><span>${formatDate(h.ts)}</span></div><div class="history-sets">${escapeHtml(setStr)} ${totalReps}</div></div>`;
           }).join("");
 
       return `
@@ -2018,75 +1838,46 @@
             <div class="badge-row">${targetBadges}</div>
             <div class="cues-text">${escapeHtml(ex.cues + benchWeekNote)}</div>
           </div>
-
           <div class="card">
             <div class="card-label"><span>2. 个人笔记（跨周/跨日永久同步）</span><span>自动保存</span></div>
-            <textarea class="note-textarea" placeholder="记录椅子档位、握距细节、肌肉感受或对自己的提醒..."
-              oninput="onNoteInput('${ex.id}', this.value)">${escapeHtml(state.notes[ex.id] || "")}</textarea>
+            <textarea class="note-textarea" placeholder="记录椅子档位、握距细节、肌肉感受或对自己的提醒..." oninput="onNoteInput('${ex.id}', this.value)">${escapeHtml(state.notes[ex.id] || "")}</textarea>
             <div class="note-hint">已加锁防覆盖，跨设备建议每周下载一次备份文件。</div>
           </div>
-
           <div class="card">
             <div class="card-label">
               <span>3. 重量与次数记录（点击 ✓ 启动 ${formatRestText(ex.restSec)} 倒计时）</span>
-              <div class="sets-header-controls">
-                <button class="btn btn-sm" onclick="modifySetCount('${ex.id}', -1)">-1组</button>
-                <button class="btn btn-sm" onclick="modifySetCount('${ex.id}', 1)">+1组</button>
-              </div>
+              <div class="sets-header-controls"><button class="btn btn-sm" onclick="modifySetCount('${ex.id}', -1)">-1组</button><button class="btn btn-sm" onclick="modifySetCount('${ex.id}', 1)">+1组</button></div>
             </div>
             <div class="sets-table">${setsRowsHtml}</div>
           </div>
-
           <div class="card">
             <div class="card-label"><span>4. 下次重量判定条件</span></div>
             <div class="rule-text">${escapeHtml(ex.rule)}</div>
             <div id="prog-dynamic-${ex.id}">${initialProgDynamicHtml}</div>
           </div>
-
           <div class="card">
-            <button class="history-toggle" onclick="toggleHistory('${ex.id}')">
-              <span>5. 历史训练记录（共 ${histList.length} 次）</span>
-              <span>${isHistOpen ? "收起 ▲" : "展开 ▼"}</span>
-            </button>
+            <button class="history-toggle" onclick="toggleHistory('${ex.id}')"><span>5. 历史训练记录（共 ${histList.length} 次）</span><span>${isHistOpen ? "收起 ▲" : "展开 ▼"}</span></button>
             ${isHistOpen ? `<div class="history-list">${histItemsHtml}</div>` : ""}
           </div>
         </div>`;
     }
 
     function renderFinishPage() {
-      const session = state.activeSession;
-      const day = getDayConfig(session.dayId);
-      const w = session.week;
+      const session = state.activeSession, day = getDayConfig(session.dayId), w = session.week;
       let totalSets = 0, doneSets = 0;
       const upgrades = [];
-
       const rowsHtml = day.items.map(item => {
-        const ex = EXERCISES[item.exId];
-        const exDraft = session.exercises[item.exId];
-        const cnt = exDraft.sets.length;
-        const done = exDraft.sets.filter(s => s.done).length;
-        totalSets += cnt;
-        doneSets += done;
+        const ex = EXERCISES[item.exId], exDraft = session.exercises[item.exId], cnt = exDraft.sets.length, done = exDraft.sets.filter(s => s.done).length;
+        totalSets += cnt; doneSets += done;
         if (ex.engine === "double") {
           const res = checkUpgradeTriggered(ex, exDraft);
-          if (res.triggered && exDraft.upgradeEnabled) {
-            upgrades.push({ name: getExerciseDisplayName(ex.id, w), from: exDraft.sets[0].weight || "原重", to: res.targetWeight });
-          }
+          if (res.triggered && exDraft.upgradeEnabled) upgrades.push({ name: getExerciseDisplayName(ex.id, w), from: exDraft.sets[0].weight || "原重", to: res.targetWeight });
         }
-        return `
-          <div class="finish-row">
-            <span>${escapeHtml(getExerciseDisplayName(ex.id, w))}</span>
-            <span style="color:${done === cnt ? "var(--primary)" : "var(--text-muted)"}; font-weight:700;">${done} / ${cnt} 组 ✓</span>
-          </div>`;
+        return `<div class="finish-row"><span>${escapeHtml(getExerciseDisplayName(ex.id, w))}</span><span style="color:${done === cnt ? "var(--primary)" : "var(--text-muted)"}; font-weight:700;">${done} / ${cnt} 组 ✓</span></div>`;
       }).join("");
-
       const upgradeSummaryHtml = upgrades.length === 0
-        ? `<div style="font-size:13px; color:var(--text-muted);">本次暂无触发自动升重的动作（继续保持原重量推进次数即可）。</div>`
-        : upgrades.map(u => `
-            <div class="finish-row" style="border-color:rgba(16,185,129,0.45); background:var(--primary-bg);">
-              <span>🔼 ${escapeHtml(u.name)}</span>
-              <strong style="color:#6ee7b7;">${escapeHtml(u.from)}kg ➔ ${escapeHtml(u.to)}kg</strong>
-            </div>`).join("");
+        ? `<div style="font-size:13px; color:var(--text-muted);">本次暂无触发自动升重的动作。</div>`
+        : upgrades.map(u => `<div class="finish-row" style="border-color:rgba(16,185,129,0.45); background:var(--primary-bg);"><span>🔼 ${escapeHtml(u.name)}</span><strong style="color:#6ee7b7;">${escapeHtml(u.from)}kg ➔ ${escapeHtml(u.to)}kg</strong></div>`).join("");
 
       return `
         <div class="ex-container">
@@ -2096,20 +1887,15 @@
             <div style="font-size:13.5px; color:var(--text-muted);">已完成组数：<strong>${doneSets} / ${totalSets}</strong> 组</div>
             <div class="finish-summary-list">${rowsHtml}</div>
           </div>
-          <div class="card">
-            <div class="card-label"><span>自动重量迭代确认</span></div>
-            <div class="finish-summary-list">${upgradeSummaryHtml}</div>
-          </div>
-          <button class="btn btn-primary btn-block" style="padding:15px; font-size:16px;" onclick="finishWorkout()">
-            保存全部训练记录并退出到主页
-          </button>
+          <div class="card"><div class="card-label"><span>自动重量迭代确认</span></div><div class="finish-summary-list">${upgradeSummaryHtml}</div></div>
+          <button class="btn btn-primary btn-block" style="padding:15px; font-size:16px;" onclick="finishWorkout()">保存全部训练记录并退出到主页</button>
           <button class="btn btn-danger btn-block" onclick="discardSession()">放弃本次草稿（不保存记录）</button>
         </div>`;
     }
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").then(reg => {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => {
           reg.update().catch(() => {});
           navigator.serviceWorker.ready.then(() => checkOfflineReady());
         }).catch(() => checkOfflineReady());
@@ -2117,11 +1903,7 @@
     }
 
     render();
-    checkOfflineReady();
-    if (state.timer) {
-      ensureTimerLoop();
-      updateTimerDOM();
-    }
+    if (state.timer) { ensureTimerLoop(); updateTimerDOM(); }
   </script>
 </body>
 </html>
