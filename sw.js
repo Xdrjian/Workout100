@@ -1,8 +1,9 @@
-const CACHE_NAME = "fitx-100kg-v3-cache";
+const CACHE_NAME = "fitx-100kg-v4-cache";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./xzy-sync.js",
   "./icon.svg"
 ];
 

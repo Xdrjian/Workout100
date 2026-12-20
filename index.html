@@ -1132,6 +1132,7 @@
         }
         state._updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (window.workoutSyncNotify) workoutSyncNotify(); // 已连接管家服务器时，稍后把这次改动同步上去
       } catch (e) {
         alert("本地存储空间异常，请立即打开备份导出数据！");
       }
@@ -1187,9 +1188,9 @@
       try {
         const reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
         await reg.update();
-        const cache = await caches.open("fitx-100kg-v3-cache");
+        const cache = await caches.open("fitx-100kg-v4-cache");
         await Promise.allSettled(
-          ["./", "./index.html", "./manifest.json", "./icon.svg"].map(u =>
+          ["./", "./index.html", "./manifest.json", "./xzy-sync.js", "./icon.svg"].map(u =>
             fetch(u, { cache: "reload" }).then(r => { if (r && r.ok) return cache.put(u, r); })
           )
         );
@@ -1598,6 +1599,7 @@
         state._rev = Math.max(state._rev || 1, (readDiskState()?._rev || 0) + 1);
         state._updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (window.workoutSyncNotify) workoutSyncNotify();
         ui.backupModalOpen = false;
         alert("数据恢复成功！");
         render();
@@ -1693,6 +1695,7 @@
                 <input type="file" accept=".json,application/json" style="display:none;" onchange="uploadBackupFile(this)" />
               </label>
               <textarea id="import-json-area" class="note-textarea" style="min-height:90px; font-size:11.5px;">${currentJson}</textarea>
+              ${window.workoutSyncHtml ? workoutSyncHtml() : ""}
               <div style="display:flex; gap:8px; margin-top:10px;">
                 <button class="btn" style="flex:1;" onclick="closeBackupModal()">关闭</button>
                 <button class="btn btn-amber" style="flex:1;" onclick="importBackupJSON()">从文本框恢复</button>
@@ -1718,7 +1721,7 @@
         </div>
         ${activeBannerHtml}
         <div class="day-list">${daysHtml}</div>
-        <div class="home-footer"><span>FitX 离线安全版 v3.1</span><span>数据仅存本地</span></div>
+        <div class="home-footer"><span>FitX 离线安全版 v3.1</span><span id="sync-footer">${window.workoutSyncFooter ? workoutSyncFooter() : "数据仅存本地"}</span></div>
         ${previewModalHtml}
         ${backupModalHtml}`;
     }
@@ -1904,6 +1907,166 @@
 
     render();
     if (state.timer) { ensureTimerLoop(); updateTimerDOM(); }
+  </script>
+  <script src="./xzy-sync.js"></script>
+  <script>
+    // ============ 与管家服务器同步 ============
+    // 通用的同步逻辑在 xzy-sync.js。这里只做三件事：把本机数据变成一条条记录、
+    // 把合并结果写回本机、在“备份/恢复”窗口里提供连接入口。
+    // 训练中的草稿和休息计时只留在本机，不上传。没有连接服务器时，应用的行为与以前完全一样。
+    (function () {
+      let applyingRemote = false;
+      let lastSig = null;
+
+      function toEntries() {
+        syncFromDiskIfNewer(false);
+        const out = {};
+        out["meta\ncurrentWeek"] = { v: state.currentWeek };
+        Object.keys(state.weekCompleted).forEach(w => Object.keys(state.weekCompleted[w] || {}).forEach(dayId => {
+          out[`weekCompleted\n${w}/${dayId}`] = { v: state.weekCompleted[w][dayId] };
+        }));
+        Object.keys(state.notes).forEach(exId => { out["note\n" + exId] = { v: state.notes[exId] }; });
+        Object.keys(state.progression).forEach(exId => { out["progression\n" + exId] = Object.assign({}, state.progression[exId]); });
+        Object.keys(state.history).forEach(exId => (state.history[exId] || []).forEach(h => {
+          out[`history\n${exId}/${h.ts}/${h.dayId}`] = h;
+        }));
+        // 训练计划写在本页面的代码里，上传一份给管家读
+        out["plan\nbench_schedule"] = { v: BENCH_SCHEDULE };
+        out["plan\nexercises"] = { v: EXERCISES };
+        out["plan\ndays"] = { v: DAYS };
+        return out;
+      }
+
+      function fromEntries(entries) {
+        syncFromDiskIfNewer(false);
+        const weekCompleted = {}, notes = {}, progression = {}, history = {};
+        let currentWeek = state.currentWeek;
+        Object.keys(entries).forEach(k => {
+          const i = k.indexOf("\n"), scope = k.slice(0, i), key = k.slice(i + 1), val = entries[k];
+          if (scope === "meta" && key === "currentWeek") currentWeek = val.v || currentWeek;
+          else if (scope === "weekCompleted") {
+            const j = key.indexOf("/"), w = key.slice(0, j), dayId = key.slice(j + 1);
+            (weekCompleted[w] = weekCompleted[w] || {})[dayId] = val.v;
+          }
+          else if (scope === "note") notes[key] = val.v == null ? "" : val.v;
+          else if (scope === "progression") progression[key] = val;
+          else if (scope === "history") {
+            const exId = key.slice(0, key.indexOf("/"));
+            (history[exId] = history[exId] || []).push(val);
+          }
+        });
+        Object.keys(history).forEach(exId => history[exId].sort((a, b) => b.ts - a.ts));
+        Object.assign(state, { currentWeek, weekCompleted, notes, progression, history });
+        ui.touchedNotes.clear();
+        state._rev = Math.max(state._rev || 0, readDiskState()?._rev || 0) + 1;
+        state._updatedAt = Date.now();
+        applyingRemote = true;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} finally { applyingRemote = false; }
+        lastSig = signature();
+        if (ui.view !== "workout") render();   // 训练进行中不重画页面，免得打断输入
+      }
+
+      // 只有会上传的那部分数据变了才触发同步；训练中每填一个数字都会保存草稿，那些不用同步
+      function signature() {
+        const h = state.history, n = Object.keys(h).reduce((s, k) => s + h[k].length, 0);
+        return JSON.stringify([state.currentWeek, state.weekCompleted, state.notes, state.progression, n, h]).length
+          + ":" + JSON.stringify([state.currentWeek, state.weekCompleted, state.notes, state.progression, n]);
+      }
+      window.workoutSyncNotify = function () {
+        if (applyingRemote || !XzySync.isEnabled()) return;
+        const sig = signature();
+        if (sig === lastSig) return;
+        lastSig = sig;
+        XzySync.notifyChanged();
+      };
+
+      function count(entries) {
+        return Object.keys(entries).filter(k => /^(history|weekCompleted|note|progression)\n/.test(k)).length;
+      }
+
+      function choose(localCount, remoteCount) {
+        if (confirm(`服务器上已经有 ${remoteCount} 条记录，本机也有 ${localCount} 条。\n\n`
+          + "按“确定”：以服务器为准，本机换成服务器上的数据（本机现有数据会先自动备份一份）。\n"
+          + "按“取消”：看其他选项。")) return "server";
+        if (confirm("要把本机的记录合并上传到服务器吗？\n\n"
+          + "同一次训练的记录不会重复；两边都有的笔记和下次重量以本机为准。\n\n"
+          + "按“确定”：合并上传。\n按“取消”：不连接，什么都不改。")) return "merge";
+        return "cancel";
+      }
+
+      async function doConnect(url, token) {
+        try {
+          const mode = await XzySync.connect(url, token, choose);
+          alert(mode === "cancel" ? "已取消，没有连接服务器。" : "已连接管家服务器。");
+        } catch (e) {
+          alert(e.status === 401 ? "令牌不对。" : "连不上服务器：" + (e.message || e));
+        }
+        render();
+      }
+
+      window.workoutSyncFooter = function () {
+        const s = XzySync.getStatus().state;
+        return { off: "数据仅存本地", ok: "已与管家同步", syncing: "正在同步…", pending: "等待同步",
+                 offline: "离线，联网后上传", auth: "同步令牌不对" }[s] || "同步出错";
+      };
+
+      window.workoutSyncHtml = function () {
+        const on = XzySync.isEnabled();
+        return `
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border, rgba(255,255,255,0.12));">
+            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">管家服务器同步</div>
+            <div id="sync-status-line" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${escapeHtml(XzySync.describe())}</div>
+            ${on ? `
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" style="flex:1;" onclick="workoutSyncNow()">立即同步</button>
+              <button class="btn btn-sm" style="flex:1;" onclick="workoutSyncDisconnect()">断开服务器</button>
+            </div>` : `
+            <button class="btn btn-sm btn-block" onclick="workoutSyncConnect()">连接服务器（首次连接会上传本机现有记录）</button>`}
+          </div>`;
+      };
+
+      window.workoutSyncConnect = function () {
+        const url = prompt("管家服务器的地址（例如 https://xzy.example.com）：", (XzySync.getConfig() || {}).url || "");
+        if (!url) return;
+        const token = prompt("令牌（在服务器上运行 cat /var/lib/xzy/web_token 可以看到）：");
+        if (!token) return;
+        doConnect(url, token);
+      };
+      window.workoutSyncNow = async function () {
+        const ok = await XzySync.syncNow();
+        if (!ok) alert(XzySync.describe());
+        render();
+      };
+      window.workoutSyncDisconnect = function () {
+        if (!confirm("断开后，这台设备上的记录不再上传，管家也看不到。本机数据会保留。\n\n确定断开吗？")) return;
+        XzySync.disconnect();
+        render();
+      };
+
+      XzySync.init({
+        module: "workout",
+        toEntries: toEntries,
+        fromEntries: fromEntries,
+        count: count,
+        backup: () => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch (e) {} },
+        onStatus: () => {
+          const line = document.getElementById("sync-status-line"), foot = document.getElementById("sync-footer");
+          if (line) line.textContent = XzySync.describe();
+          if (foot) foot.textContent = workoutSyncFooter();
+        }
+      });
+      lastSig = signature();
+      const foot = document.getElementById("sync-footer");
+      if (foot) foot.textContent = workoutSyncFooter();
+
+      // 一键配置：打开 …/Workout100/#xzy-sync=<地址>|<令牌> 即可连接，省得在手机上手输
+      const m = /^#xzy-sync=(.+)$/.exec(location.hash);
+      if (m) {
+        const parts = decodeURIComponent(m[1]).split("|");
+        history.replaceState(null, "", location.pathname + location.search);
+        if (parts.length === 2 && !XzySync.isEnabled()) doConnect(parts[0], parts[1]);
+      }
+    })();
   </script>
 </body>
 </html>
